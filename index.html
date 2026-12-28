@@ -117,6 +117,7 @@ table{width:100%;border-collapse:collapse}
 .list .who small{font-size:.8125rem;font-weight:500;color:var(--sub)}
 .list .zip{font-weight:700;color:var(--ok)}
 .list .zip.bad-zip{color:var(--warn)}
+.list th{white-space:nowrap}
 .list td:last-child,.list th:last-child{width:1%;text-align:center}
 .acts{display:flex;gap:.375rem;margin-top:.375rem}
 .acts .btn{flex:1}
@@ -159,7 +160,6 @@ table{width:100%;border-collapse:collapse}
   .btn.sm,.btn.sm.icon{min-height:2.5rem}.btn.sm.icon{width:2.5rem}.tools .in{height:2.5rem;font-size:1rem;width:4.25rem}
   .step.mini{height:2.5rem;width:6.5rem}.step.mini button{width:2.125rem}
   .chip button{min-height:2.5rem}
-  .loupe-ctl{display:none!important}
 }
 @media (min-width:600px) and (max-width:1023.98px){html{font-size:17px}}
 @media (max-width:359.98px){html{font-size:15px}.in{font-size:16px}}
@@ -188,6 +188,7 @@ table{width:100%;border-collapse:collapse}
 .viewport.manual .stage{width:max-content;margin:auto}
 .box{position:relative}
 .sheet{position:absolute;top:0;left:0;width:210mm;height:297mm;padding:9mm;background:#fff;color:#0f172a;color-scheme:light;transform-origin:0 0;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.22);border-radius:4px;line-height:1.4}
+.viewport.loupe-on{touch-action:none;user-select:none;-webkit-user-select:none}
 .viewport.loupe-on .sheet{cursor:none}
 .sample-tag{position:absolute;z-index:5;top:.625rem;left:50%;transform:translateX(-50%);box-shadow:0 2px 10px rgba(0,0,0,.2);background:#ffd60a;color:#3a2a00}
 .labels{display:grid;gap:4mm;justify-content:center;align-content:start}
@@ -224,7 +225,7 @@ table{width:100%;border-collapse:collapse}
 .h-mid{flex:1;padding-left:36%;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
 body.measuring [data-pane=preview]{display:flex!important}
 body.measuring .stage{display:block}
-.lens{position:fixed;z-index:60;width:200px;height:200px;border-radius:50%;overflow:hidden;pointer-events:none;display:none;background:#fff;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--blue),0 16px 40px rgba(0,0,0,.4)}
+.lens{position:fixed;z-index:60;width:220px;height:220px;border-radius:50%;overflow:hidden;pointer-events:none;display:none;background:#fff;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--blue),0 16px 40px rgba(0,0,0,.4)}
 .lens>div{position:absolute;top:0;left:0;transform-origin:0 0}
 /* ========== 7. 列印 ========== */
 @page{size:A4 portrait;margin:0}
@@ -359,7 +360,7 @@ body.measuring .stage{display:block}
         <tr><td>總張數</td><td id="fTot"></td><td id="vTot"></td></tr>
         <tr><td>列印頁數</td><td id="fPg"></td><td id="vPg"></td></tr>
         <tr><td>標籤尺寸</td><td>寬 × 高</td><td id="vSize"></td></tr>
-        <tr><td>郵資估算</td><td><label>每封 <input class="in num" id="postage" type="number" min="0" step="1" inputmode="decimal" placeholder="填單價"> 元</label></td><td id="vPost"></td></tr>
+        <tr><td>郵資估算</td><td><label>每封 <input class="in num" id="postage" type="number" min="0" step="1" inputmode="decimal" placeholder="單價"> 元</label></td><td id="vPost"></td></tr>
       </tbody></table>
       <ul class="checks" id="checks"></ul>
     </section>
@@ -644,10 +645,10 @@ function render() {
   $('senderNow').textContent = (en ? ['senderNameE', 'senderAddressE'] : ['senderName', 'senderAddress']).map(k => $(k).value.trim()).filter(Boolean).join('・') || '尚未填寫';
 
   const m = metrics(), per = cfg.cols * cfg.rows, rp = repeat();
-  let items = cfg.mode === 'sender' ? Array(rp).fill(null) : recipients.flatMap(r => Array(copiesOf(r) * rp).fill(r));
+  let items = cfg.mode === 'sender' ? Array(rp).fill(null) : Array(rp).fill(recipients.flatMap(r => Array(copiesOf(r)).fill(r))).flat(); // 整份名單依序印完再重複
   const total = items.length;
   sample = !total;
-  if (sample) { const d = getForm(); items = [d.name || d.address ? d : isEn() ? SAMPLE_EN : SAMPLE]; }
+  if (sample) { const d = getForm(); const one = d.name || d.address ? d : isEn() ? SAMPLE_EN : SAMPLE; items = Array(copiesOf(d) * rp).fill(one); }
   document.body.classList.toggle('sample', sample);
   pages = Math.ceil(items.length / per);
   page = clamp(page, 1, pages);
@@ -675,6 +676,7 @@ function rescale() {
   scale = zoom ?? Math.max(.1, Math.min((w - 20) / A4W, (h - 20) / A4H));
   vp.querySelectorAll('.box').forEach(b => { b.style.width = A4W * scale + 'px'; b.style.height = A4H * scale + 'px'; b.firstElementChild.style.transform = `scale(${scale})`; });
   $('zoomFit').textContent = Math.round(scale * 100) + '%';
+  if (loupe) drawLens();
 }
 function drawList() {
   const n = recipients.length, sum = recipients.reduce((s, r) => s + copiesOf(r), 0);
@@ -802,16 +804,36 @@ $('zoomFit').addEventListener('click', () => { zoom = null; rescale(); });
 /* ---------- 放大鏡（PC） ---------- */
 const hideLens = () => { $('lens').style.display = 'none'; };
 function syncLens() { const s = document.querySelector('.stage.on .sheet'); if (!s) return; const c = s.cloneNode(true); c.style.transform = 'none'; $('lensIn').replaceChildren(c); }
-$('loupeBtn').addEventListener('click', () => { loupe = !loupe; $('loupeBtn').setAttribute('aria-pressed', loupe); $('loupeBtn').classList.toggle('on', loupe); $('viewport').classList.toggle('loupe-on', loupe); if (loupe) { syncLens(); toast('把滑鼠移到 A4 紙上即可放大'); } else hideLens(); });
-$('viewport').addEventListener('mousemove', e => {
-  const s = loupe && document.querySelector('.stage.on .sheet'); if (!s) return hideLens();
-  const r = s.getBoundingClientRect();
-  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return hideLens();
-  const x = Number($('loupeX').value), L = $('lens').style;
-  L.display = 'block'; L.left = e.clientX - 100 + 'px'; L.top = e.clientY - 100 + 'px';
-  $('lensIn').style.transform = `translate(${97 - (e.clientX - r.left) / scale * x}px,${97 - (e.clientY - r.top) / scale * x}px) scale(${x})`;
-});
-$('viewport').addEventListener('mouseleave', hideLens);
+let lensAt = null; // 記住在紙上的位置（0~1），翻頁或縮放後仍停在同一處
+function drawLens(px, py, touch) {
+  const sheet = document.querySelector('.stage.on .sheet');
+  if (!loupe || !sheet) return hideLens();
+  const r = sheet.getBoundingClientRect(), v = $('viewport').getBoundingClientRect();
+  if (!r.width) return hideLens();
+  if (px === undefined) { 
+    if (lensAt) { px = r.left + r.width * lensAt[0]; py = r.top + r.height * lensAt[1]; }
+    else { const t = (sheet.querySelector('.v-to .v, .h-mid, .strip-in') || sheet.querySelector('.label')).getBoundingClientRect(); px = t.left + t.width / 2; py = t.top + t.height / 2; } // 一開啟就對準收件人
+  }
+  px = Math.max(r.left, v.left, Math.min(px, r.right, v.right)); py = Math.max(r.top, v.top, Math.min(py, r.bottom, v.bottom));
+  lensAt = [(px - r.left) / r.width, (py - r.top) / r.height];
+  const k = r.width / A4W, x = Number($('loupeX').value) * k, /* 以畫面看到的大小為準放大 */ half = 110, L = $('lens').style;
+  // 手指操作時鏡片移到手指上方，才不會被擋住
+  const cy = touch ? py - 130 : py;
+  L.display = 'block';
+  L.left = Math.max(4, Math.min(px - half, innerWidth - 2 * half - 4)) + 'px';
+  L.top = Math.max(4, Math.min(cy - half, innerHeight - 2 * half - 4)) + 'px';
+  $('lensIn').style.transform = `translate(${half - 3 - (px - r.left) / k * x}px,${half - 3 - (py - r.top) / k * x}px) scale(${x})`;
+}
+function setLoupe(on) {
+  loupe = on;
+  $('loupeBtn').setAttribute('aria-pressed', on); $('loupeBtn').classList.toggle('on', on); $('viewport').classList.toggle('loupe-on', on);
+  if (on) { syncLens(); drawLens(); toast('移動滑鼠或手指查看，再按一次關閉'); } else hideLens();
+}
+$('loupeBtn').addEventListener('click', () => setLoupe(!loupe));
+$('loupeX').addEventListener('change', () => loupe ? drawLens() : setLoupe(true));
+['pointerdown', 'pointermove'].forEach(t => $('viewport').addEventListener(t, e => { if (loupe) drawLens(e.clientX, e.clientY, e.pointerType === 'touch'); }));
+$('viewport').addEventListener('scroll', () => { if (loupe) drawLens(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && loupe) setLoupe(false); });
 
 /* ---------- 啟動 ---------- */
 let theme = null;
