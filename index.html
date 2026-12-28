@@ -215,8 +215,9 @@ table{width:100%;border-collapse:collapse}
 .v{writing-mode:vertical-rl;text-orientation:upright;line-height:1.42;letter-spacing:.05em;max-height:100%;overflow:hidden}
 .tcy{text-combine-upright:all;-webkit-text-combine:horizontal}
 .v-addr{position:absolute;right:1mm;top:2mm;bottom:1mm;width:25%;display:flex;align-items:flex-start;justify-content:flex-end}
-.v-to{position:absolute;left:30%;right:30%;top:2mm;bottom:1mm;display:flex;align-items:flex-start;justify-content:center;white-space:nowrap}
-.v-from{position:absolute;left:0;top:20%;bottom:1mm;width:27%;display:flex;align-items:flex-end}
+.v-to{position:absolute;left:30%;right:30%;top:1mm;bottom:1mm;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+.v-from{position:absolute;left:0;bottom:1mm;width:29%;display:flex;align-items:flex-end}
+.nb{white-space:nowrap}
 .gap{display:inline-block;inline-size:.45em}
 .two .first{display:block}.two .first+.gap{display:none}
 .label.latin{font-family:"Segoe UI",Arial,"Helvetica Neue",sans-serif}
@@ -547,6 +548,8 @@ function drawCalc(total, m, failed) {
 const fs = pt => `font-size:calc(${pt}pt * var(--fit,1))`;
 const vtext = s => String(s || '').split(/(\d+)/).map(t => /^\d{2}$/.test(t) ? `<span class="tcy">${t}</span>` : esc(t)).join('');
 const tight = s => String(s || '').replace(/([\u4e00-\u9fff])\s+(?=\d)/g, '$1').replace(/(\d)\s+(?=[\u4e00-\u9fff])/g, '$1');
+// 直書地址：門牌號碼（如 223-1號）不拆成兩行
+const vaddr = s => tight(s).split(/(\d[\d\-－之]*[號樓段巷弄]?)/).map((t, i) => i % 2 ? `<span class="nb">${vtext(t)}</span>` : vtext(t)).join('');
 const zipHtml = (z, small) => {
   const d = zipOf(z);
   if (!$('boxes').checked) return `<span class="zip-t">${d}</span>`;
@@ -562,13 +565,13 @@ function fromEn() {
   if (!g('senderNameE') && !g('senderAddressE') && !g('senderCityE')) return '';
   return `<div class="mut" style="line-height:1.35">${enLines(g('senderNameE'), g('senderAddressE'), g('senderCityE'), zipOf(g('senderZip')), g('senderCountryE'), 8.5)}${telEn(g('senderPhone'), 8)}</div>`;
 }
-function fromBlock(v) {
+function fromBlock(v, k = 1) { // k：直式標籤較高時的放大倍率
   if (isEn()) return fromEn();
   const n = $('senderName').value.trim(), a = $('senderAddress').value.trim(), p = $('senderPhone').value.trim();
-  const tel = p ? `<div class="${v ? 'tel' : 'mut'}" style="${fs(8.5)}">TEL：${esc(p)}</div>` : '';
-  return v
-    ? `<div class="v"><div class="mut" style="${fs(9.5)}">${vtext(tight(a))}</div><div class="b" style="${fs(10.5)}">${vtext(n)}${n ? '<i class="gap"></i>緘' : ''}</div>${tel}</div>`
-    : `<div style="line-height:1.3"><div class="b num" style="${fs(9)}">${zipOf($('senderZip').value)}</div><div class="mut" style="${fs(9)}">${esc(a)}</div><div class="b" style="${fs(9.5)}">${esc(n)}${n ? ' 寄' : ''}</div>${tel}</div>`;
+  const tel = p ? `<div class="mut" style="${fs(8.5)}">TEL：${esc(p)}</div>` : '';
+  const z = pt => fs(+(pt * Math.min(k, 1.3)).toFixed(1));
+  if (v) return `<div class="v" style="line-height:1.35"><div class="mut" style="${z(10.8)}">${vaddr(a)}</div><div class="b nb" style="${z(11.6)}">${vtext(n)}${n ? '<i class="gap"></i>緘' : ''}</div>${p ? `<div class="tel" style="${z(9.5)}">TEL：${esc(p)}</div>` : ''}</div>`;
+  return `<div style="line-height:1.3"><div class="b num" style="${fs(9)}">${zipOf($('senderZip').value)}</div><div class="mut" style="${fs(9)}">${esc(a)}</div><div class="b" style="${fs(9.5)}">${esc(n)}${n ? ' 寄' : ''}</div>${tel}</div>`;
 }
 // 橫式地址換行時，數字與「段、號、樓」不拆開
 const addrLine = s => esc(s).replace(/(\d+)\s+(?=[段巷弄號樓])/g, '$1\u00a0').replace(/之\s+(?=\d)/g, '之\u00a0');
@@ -583,9 +586,9 @@ function labelHtml(r, m) {
   if (m.v) return `${open}
     <div class="row">${g ? '<span class="stamp sv">郵票</span>' : ''}<span style="margin-left:auto">${zipHtml(r.zip)}</span></div>
     <div class="v-stage">
-      <div class="v-addr"><div class="v" style="${fs(+(12 * k).toFixed(1))}"><div>${vtext(tight(r.address))}</div>${r.phone ? `<div class="tel" style="${fs(9)}">TEL：${esc(r.phone)}</div>` : ''}</div></div>
+      <div class="v-addr"><div class="v" style="${fs(+(12 * k).toFixed(1))}"><div>${vaddr(r.address)}</div>${r.phone ? `<div class="tel" style="${fs(9)}">TEL：${esc(r.phone)}</div>` : ''}</div></div>
       <div class="v-to b"><div class="v" style="${fs(+(19 * k).toFixed(1))};letter-spacing:.08em">${toLine(r, true)}</div></div>
-      ${from ? `<div class="v-from">${fromBlock(true)}</div>` : ''}
+      ${from ? `<div class="v-from" style="top:${m.h > 170 ? '38%' : '7mm'}">${fromBlock(true, k)}</div>` : ''}
     </div>
     <div class="v-bot">${from ? zipHtml($('senderZip').value, true) : ''}</div></div>`;
   const kh = m.w > 120 ? 1.25 : 1;
