@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>信封標籤快速列印產生器</title>
+<style>
+/* ========== 1. 色彩（淺色 / 深色） ========== */
+:root{
+  --n1:#1f8a3b;--n2:#c25a00;--n3:#5856d6;--n4:#0b7f95;--blue:#007aff;--green:#34c759;--orange:#ff9500;--pink:#ff2d55;--purple:#af52de;--teal:#30b0c7;--indigo:#5856d6;
+  --bg:#f5f5f7;
+  --card:#fff;--bar:rgba(255,255,255,.82);--line:rgba(60,60,67,.16);
+  --field:#f5f5f7;--field-line:transparent;--fill:rgba(118,118,128,.13);--thumb:#fff;
+  --text:#1c1c1e;--sub:#55555c;--action:#0066d6;--action-soft:rgba(0,122,255,.12);
+  --ok:#17692d;--ok-bg:rgba(52,199,89,.16);--warn:#8a4500;--warn-bg:rgba(255,149,0,.17);--err:#b80022;--err-bg:rgba(255,45,85,.13);
+  --shadow:none;--tabbar:0px;color-scheme:light;
+}
+html.dark{
+  --blue:#0a84ff;--green:#30d158;--orange:#ff9f0a;--pink:#ff375f;--purple:#bf5af2;--teal:#40c8e0;--indigo:#5e5ce6;
+  --bg:#000;
+  --card:#1c1c1e;--bar:rgba(22,22,24,.84);--line:rgba(235,235,245,.16);
+  --field:#2c2c2e;--field-line:transparent;--fill:rgba(118,118,128,.3);--thumb:#636366;
+  --text:#f5f5f7;--sub:#b0b0b8;--action:#0a6fe0;--action-soft:rgba(10,132,255,.24);
+  --ok:#7fe79a;--ok-bg:rgba(48,209,88,.17);--warn:#ffc56b;--warn-bg:rgba(255,159,10,.18);--err:#ff97a9;--err-bg:rgba(255,55,95,.2);
+  --shadow:none;color-scheme:dark;
+}
+/* ========== 2. 基礎 ========== */
+*{box-sizing:border-box}
+html{font-size:16px;-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100dvh;color:var(--text);line-height:1.45;-webkit-font-smoothing:antialiased;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang TC","Microsoft JhengHei UI","Microsoft JhengHei","Noto Sans TC","Noto Sans CJK TC",sans-serif;background:var(--bg)}
+h1,h2,p,ul,table{margin:0;padding:0}
+ul{list-style:none}
+button,input,select,textarea{font:inherit;color:inherit;margin:0}
+button{cursor:pointer;border:0;background:none;touch-action:manipulation}
+button:disabled{opacity:.38;cursor:default}
+svg{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+[hidden]{display:none!important}
+.num{font-variant-numeric:tabular-nums}
+/* ========== 3. 元件 ========== */
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:.625rem;height:calc(3.5rem + env(safe-area-inset-top));
+  padding:env(safe-area-inset-top) max(1rem,env(safe-area-inset-right)) 0 max(1rem,env(safe-area-inset-left));
+  background:var(--bar);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border-bottom:1px solid var(--line)}
+.top h1{flex:1;min-width:0;font-size:1.0625rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile{width:1.625rem;height:1.625rem;border-radius:50%;font-size:.875rem;font-weight:700;display:grid;place-items:center;color:#fff;flex:none;background:var(--c)}
+.tile svg{width:1rem;height:1rem}
+.card{background:var(--card);border-radius:1.25rem;box-shadow:var(--shadow);padding:1rem;min-width:0}
+.card-h{display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem}
+.card-h h2{font-size:1.0625rem;font-weight:700;flex:1;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.375rem;min-height:2.5rem;padding:0 1rem;border-radius:.75rem;font-weight:600;font-size:.9375rem;white-space:nowrap;background:var(--fill);transition:transform .12s,filter .15s}
+.btn:active{transform:scale(.97)}
+.btn:hover:not(:disabled){filter:brightness(1.06)}
+.btn.pri{background:var(--action);color:#fff}
+.btn.go{background:#1d7f3a;color:#fff}
+.btn.icon{padding:0;width:2.5rem}
+.btn.sm{min-height:2.125rem;padding:0 .625rem;font-size:.875rem;border-radius:.625rem}
+.btn.sm.icon{width:2.125rem;padding:0}
+.btn.on{background:var(--action);color:#fff}
+.btn.red{color:var(--err);background:var(--err-bg)}
+.btn.blue{color:var(--text);background:var(--action-soft)}
+.link{font-size:.875rem;font-weight:600;padding:.375rem .25rem;color:var(--err)}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:.625rem}
+.s3{grid-column:span 3}.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s8{grid-column:span 8}.s12{grid-column:span 12}
+.f label,.cap{display:flex;justify-content:space-between;gap:.25rem;font-size:.8125rem;font-weight:600;color:var(--sub);margin-bottom:.25rem;white-space:nowrap}
+.f label i{font-style:normal;color:var(--err)}
+.f small{font-weight:500}
+.in{display:block;width:100%;min-width:0;height:2.625rem;padding:0 .75rem;font-size:1rem;background:var(--field);border:1px solid var(--field-line);border-radius:.75rem;transition:border-color .15s,box-shadow .15s}
+textarea.in{height:auto;padding:.625rem .75rem;resize:vertical;line-height:1.5}
+select.in{appearance:none;-webkit-appearance:none;padding-right:1.75rem;text-overflow:ellipsis;background-image:linear-gradient(45deg,transparent 50%,var(--sub) 50%),linear-gradient(-45deg,transparent 50%,var(--sub) 50%);background-size:.375rem .375rem;background-position:right 1rem center,right .65rem center;background-repeat:no-repeat}
+.in::placeholder{color:var(--sub);opacity:.62}
+.in:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px var(--action-soft)}
+.in.bad{border-color:var(--pink);box-shadow:0 0 0 3px var(--err-bg)}
+.seg{display:flex;padding:.1875rem;border-radius:.75rem;background:var(--fill)}
+.seg button{flex:1 0 auto;min-width:0;min-height:2.125rem;padding:0 .375rem;border-radius:.5625rem;font-size:.875rem;font-weight:600;white-space:nowrap;color:var(--text)}
+.seg button[aria-pressed=true]{background:var(--thumb);box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.seg button:disabled{text-decoration:line-through}
+.step{display:flex;align-items:center;border-radius:.75rem;background:var(--fill);height:2.625rem}
+.step button{width:2.375rem;height:100%;font-size:1.25rem;line-height:1;flex:none;border-radius:.75rem}
+.step input{flex:1;width:100%;min-width:0;text-align:center;border:0;background:none;font-size:1rem;font-weight:700;padding:0;height:100%;-moz-appearance:textfield}
+.step input::-webkit-inner-spin-button{display:none}
+.step.mini{height:2.125rem;width:5.75rem}
+.step.mini button{width:1.875rem}
+.step.mini b{flex:1;text-align:center;font-size:.9375rem}
+.chips{display:flex;gap:.4375rem;overflow-x:auto;scrollbar-width:none;padding:2px;margin:-2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{display:inline-flex;align-items:center;flex:none;border-radius:99px;font-size:.875rem;font-weight:600;color:var(--ct);background:color-mix(in srgb,var(--c) 17%,transparent)}
+.chip button{min-height:2.125rem;padding:0 .125rem 0 .75rem;max-width:9.5rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.chip button+button{padding:0 .625rem 0 .375rem;opacity:.7}
+.quick{margin-bottom:.75rem}
+.switches{display:grid;grid-template-columns:1fr 1fr;gap:.375rem .875rem}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:.375rem;min-height:2.25rem;font-size:.9375rem;cursor:pointer}
+.sw input{appearance:none;-webkit-appearance:none;width:2.625rem;height:1.625rem;border-radius:99px;background:var(--fill);position:relative;flex:none;transition:background .2s;cursor:pointer}
+.sw input::after{content:"";position:absolute;top:.125rem;left:.125rem;width:1.375rem;height:1.375rem;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .2s}
+.sw input:checked{background:var(--c)}
+.sw input:checked::after{transform:translateX(1rem)}
+details summary{list-style:none;cursor:pointer}
+details:not([open])>summary{margin:0}
+body.en .zh,body:not(.en) .eng{display:none!important}
+details summary::-webkit-details-marker{display:none}
+details[open] summary{margin-bottom:.75rem}
+.row-s{display:flex;justify-content:space-between;align-items:center;min-height:1.75rem;font-size:.9375rem;font-weight:600}
+.more[open] .row-s{margin-bottom:.25rem!important}
+details .chev{transition:transform .2s;color:var(--sub)}
+details[open]>summary .chev{transform:rotate(90deg)}
+.now{display:block;font-size:.8125rem;font-weight:500;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.note{font-size:.8125rem;color:var(--sub)}
+.badge{font-size:.8125rem;font-weight:700;padding:.1875rem .625rem;border-radius:99px;white-space:nowrap}
+.ok{color:var(--ok);background:var(--ok-bg)}.warn{color:var(--warn);background:var(--warn-bg)}.err{color:var(--err);background:var(--err-bg)}
+table{width:100%;border-collapse:collapse}
+.list-wrap{overflow:auto;margin:0 -.375rem}
+.list th{position:sticky;top:0;z-index:1;text-align:left;font-size:.8125rem;color:var(--sub);background:var(--card);padding:.375rem .375rem;box-shadow:0 1px 0 var(--line)}
+.list td{padding:.75rem .375rem;vertical-align:top;border-top:1px solid var(--line);font-size:.875rem}
+.list tr.editing td{background:var(--action-soft)}
+.list .who{font-size:1rem;font-weight:700;overflow-wrap:anywhere}
+.list .who small{font-size:.8125rem;font-weight:500;color:var(--sub)}
+.list .zip{font-weight:700;color:var(--ok)}
+.list .zip.bad-zip{color:var(--warn)}
+.list td:last-child,.list th:last-child{width:1%;text-align:center}
+.acts{display:flex;gap:.375rem;margin-top:.375rem}
+.acts .btn{flex:1}
+.empty{text-align:center;color:var(--sub);padding:1.75rem 1rem!important;font-size:.9375rem!important}
+.calc td{padding:.3125rem 0;font-size:.875rem;border-top:1px solid var(--line)}
+.calc tr:first-child td{border-top:0}
+.calc td:first-child{font-weight:600;white-space:nowrap;padding-right:.5rem}
+.calc td:nth-child(2){color:var(--sub);font-size:.8125rem}
+.calc td:last-child{text-align:right;font-weight:700;font-size:1rem;white-space:nowrap}
+.calc .in{display:inline-block;width:5rem;height:2rem;padding:0 .5rem;text-align:right;border-radius:.5rem}
+.checks{display:grid;gap:.3125rem;margin-top:.5rem}
+.checks li{padding:.375rem .625rem;border-radius:.625rem;font-size:.8125rem;font-weight:500}
+.tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem}
+.tools>div{display:flex;align-items:center;gap:.375rem}
+.tools .in{height:2.125rem;width:4rem;padding:0 1.5rem 0 .5rem;font-size:.875rem;border-radius:.625rem}
+.tools b{font-size:.875rem;min-width:3rem;text-align:center}
+.toast{position:fixed;z-index:70;left:50%;bottom:calc(var(--tabbar) + 1rem + env(safe-area-inset-bottom));transform:translate(-50%,1rem);display:flex;align-items:center;gap:.75rem;max-width:calc(100vw - 2rem);padding:.6875rem 1rem;border-radius:1rem;background:#1c1c1e;color:#fff;font-size:.9375rem;font-weight:600;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 12px 32px rgba(0,0,0,.35);opacity:0;visibility:hidden;transition:.2s}
+.toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.toast button{color:#64b5ff;font-weight:700;white-space:nowrap;padding:.25rem}
+/* ========== 4. 手機 / 平板：底部分頁 ========== */
+.main{padding:.75rem max(.75rem,env(safe-area-inset-right)) .75rem max(.75rem,env(safe-area-inset-left))}
+.col{display:grid;gap:.75rem}
+.tabs{display:none}
+@media (max-width:1023.98px){
+  :root{--tabbar:4rem}
+  .main{max-width:44rem;margin:auto;padding-bottom:calc(var(--tabbar) + env(safe-area-inset-bottom) + .75rem)}
+  .card{display:none}
+  .col:not(:has(.card:not([hidden]))){display:none}
+  body[data-tab=fill] [data-pane=fill],body[data-tab=layout] [data-pane=layout],body[data-tab=list] [data-pane=list]{display:block}
+  .main{display:grid;gap:0}.col{gap:0}.card{margin-bottom:.75rem}
+  body[data-tab=preview] [data-pane=preview]{display:flex;height:calc(100dvh - 3.5rem - var(--tabbar) - 1.5rem - env(safe-area-inset-bottom) - env(safe-area-inset-top));min-height:22rem;margin:0}
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;z-index:40;left:0;right:0;bottom:0;height:calc(var(--tabbar) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);
+    background:var(--bar);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border-top:1px solid var(--line)}
+  .tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1875rem;font-size:.75rem;font-weight:600;color:var(--sub);position:relative}
+  .tabs svg{width:1.5rem;height:1.5rem}
+  .tabs button[aria-current=page]{color:var(--ct)}
+  .tabs em{position:absolute;top:.375rem;left:calc(50% + .5rem);min-width:1.125rem;padding:0 .25rem;border-radius:99px;font-style:normal;font-size:.6875rem;line-height:1.125rem;background:#c4002b;color:#fff}
+  .btn.icon,.btn{min-height:2.75rem}.btn.icon{width:2.75rem}.in,.step{height:2.875rem}textarea.in{height:auto}
+  .seg button{min-height:2.5rem;font-size:.9375rem}
+  .btn.sm,.btn.sm.icon{min-height:2.5rem}.btn.sm.icon{width:2.5rem}.tools .in{height:2.5rem;font-size:1rem;width:4.25rem}
+  .step.mini{height:2.5rem;width:6.5rem}.step.mini button{width:2.125rem}
+  .chip button{min-height:2.5rem}
+  .loupe-ctl{display:none!important}
+}
+@media (min-width:600px) and (max-width:1023.98px){html{font-size:17px}}
+@media (max-width:359.98px){html{font-size:15px}.in{font-size:16px}}
+/* ========== 5. PC：橫式三欄，依螢幕自動縮放填滿 ========== */
+@media (min-width:1024px){
+  html{font-size:clamp(13px,min(1.11vw,1.9vh),30px)}
+  .fill .card{padding:.875rem 1rem}.fill .grid{gap:.5rem .625rem}.fill .in,.fill .step{height:2.4rem}.fill textarea.in{height:auto}.fill .card-h{margin-bottom:.5rem}.quick{margin-bottom:.5rem}
+  body:not(.en) .d6{grid-column:span 6}.d3{grid-column:span 3}.d3 .in{padding-left:.5rem;padding-right:1.25rem;background-position:right .7rem center,right .35rem center}
+  body{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+  .top{flex:none}
+  .main{flex:1;min-height:0;display:grid;grid-template-columns:24.5rem 23rem minmax(0,1fr);gap:.75rem}
+  .col{min-height:0;display:flex;flex-direction:column}
+  .col.fill{overflow-y:auto;scrollbar-width:thin;margin:-.375rem;padding:.375rem}
+  .col.fill .card{flex:none}
+  .list-card{flex:1 1 0;min-height:9rem;display:flex;flex-direction:column}
+  .list-card .list-wrap{flex:1;min-height:0}
+  .calc-card{flex:0 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin}
+  .pre{flex:1;min-height:0;display:flex}
+}
+/* ========== 6. A4 預覽 ========== */
+.pre{flex-direction:column;gap:.625rem}
+.viewport{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;border-radius:.75rem;background:var(--fill)}
+.viewport.manual{overflow:auto;display:block;padding:10px}
+.stage{display:none}
+.stage.on{display:block}
+.viewport.manual .stage{width:max-content;margin:auto}
+.box{position:relative}
+.sheet{position:absolute;top:0;left:0;width:210mm;height:297mm;padding:9mm;background:#fff;color:#0f172a;color-scheme:light;transform-origin:0 0;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.22);border-radius:4px;line-height:1.4}
+.viewport.loupe-on .sheet{cursor:none}
+.sample-tag{position:absolute;z-index:5;top:.625rem;left:50%;transform:translateX(-50%);box-shadow:0 2px 10px rgba(0,0,0,.2);background:#ffd60a;color:#3a2a00}
+.labels{display:grid;gap:4mm;justify-content:center;align-content:start}
+.label{position:relative;overflow:hidden;padding:3.5mm 4.5mm;border:1px solid transparent;break-inside:avoid;display:flex;flex-direction:column;justify-content:space-between}
+.label.cut{border:1px dashed #94a3b8}
+.label.serif{font-family:"DFKai-SB","BiauKai","標楷體","Noto Serif TC","Noto Serif CJK TC","PMingLiU",serif}
+.mut{color:#475569}.b{font-weight:600}
+.zip33{display:inline-flex;align-items:center;gap:1.2px;font:700 10.5pt/1 "Courier New",monospace}
+.zip33 i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:5.2mm;height:6.2mm;border:.4mm solid #b91c1c;background:#fff;color:#111827}
+.zip33 u{width:2.2mm;height:.45mm;background:#b91c1c;margin:0 .4mm}
+.zip33.s{font-size:9pt}.zip33.s i{width:4.3mm;height:5.2mm}
+.zip-t{font:700 11pt/1 "Courier New",monospace}
+.stamp{border:1px dashed #e11d48;color:#be123c;background:#fff1f2;font-size:6.5pt;font-weight:600;line-height:1.2;text-align:center;border-radius:3px;padding:.5mm 2mm;flex:none}
+.stamp.sv{position:absolute;left:4.5mm;top:3.5mm;width:11mm;height:13mm;display:grid;place-items:center;padding:0}
+.strip-in{flex:1;display:flex;flex-direction:column;justify-content:center;line-height:1.55}
+.strip-in .z{letter-spacing:.7mm;font-family:Arial,sans-serif;font-weight:700}
+.paste{width:100%;height:auto;margin:.25rem 0;stroke:none;font-size:12px}
+.paste text{fill:var(--sub)}.paste .t{fill:var(--text);font-weight:700}.paste .d{fill:var(--warn);font-weight:700}
+.paste .env{fill:var(--field);stroke:var(--line);stroke-width:1.5}.paste .bar{fill:var(--fill)}.paste .tag{fill:var(--card);stroke:var(--text);stroke-width:1.5}
+.paste .dash{fill:none;stroke:var(--sub);stroke-dasharray:4 3;stroke-width:1.5}.paste .dim{stroke:var(--n2);stroke-width:1.5}
+.barcode{border-top:1px dashed #3b82f6;color:#1d4ed8;font-size:6pt;font-weight:600;text-align:center;padding:.7mm 0;background:repeating-linear-gradient(-45deg,#eff6ff 0 4px,#dbeafe 4px 8px)}
+.row{display:flex;justify-content:space-between;align-items:flex-start;gap:2mm}
+.v-stage{position:relative;flex:1;min-height:0}
+.v{writing-mode:vertical-rl;text-orientation:upright;line-height:1.42;letter-spacing:.05em;max-height:100%;overflow:hidden}
+.tcy{text-combine-upright:all;-webkit-text-combine:horizontal}
+.v-addr{position:absolute;right:1mm;top:2mm;bottom:1mm;width:25%;display:flex;align-items:flex-start;justify-content:flex-end}
+.v-to{position:absolute;left:30%;right:30%;top:2mm;bottom:1mm;display:flex;align-items:flex-start;justify-content:center;white-space:nowrap}
+.v-from{position:absolute;left:0;top:20%;bottom:1mm;width:27%;display:flex;align-items:flex-end}
+.gap{display:inline-block;inline-size:.45em}
+.two .first{display:block}.two .first+.gap{display:none}
+.label.latin{font-family:"Segoe UI",Arial,"Helvetica Neue",sans-serif}
+.tel{text-orientation:mixed;white-space:nowrap;letter-spacing:0;color:#475569}
+.v-bot{min-height:6mm;display:flex;align-items:center}
+.h-mid{flex:1;padding-left:36%;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+body.measuring [data-pane=preview]{display:flex!important}
+body.measuring .stage{display:block}
+.lens{position:fixed;z-index:60;width:200px;height:200px;border-radius:50%;overflow:hidden;pointer-events:none;display:none;background:#fff;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--blue),0 16px 40px rgba(0,0,0,.4)}
+.lens>div{position:absolute;top:0;left:0;transform-origin:0 0}
+/* ========== 7. 列印 ========== */
+@page{size:A4 portrait;margin:0}
+@media print{
+  html,body{background:#fff!important;height:auto!important;overflow:visible!important;display:block!important}
+  .top,.tabs,.toast,.lens,.card:not(.pre),.tools,.stamp,.barcode,.sample-tag,.note{display:none!important}
+  .main,.col.view,.card.pre,.viewport{display:block!important;position:static!important;max-width:none!important;width:auto!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important;background:none!important;box-shadow:none!important;border-radius:0!important;backdrop-filter:none!important}
+  .col:not(.view){display:none!important}
+  .stage{display:block!important;width:210mm!important;margin:0!important;break-after:page}
+  .stage:last-child{break-after:auto}
+  .box{width:210mm!important;height:296.9mm!important;overflow:hidden}
+  .sheet{transform:none!important;box-shadow:none!important;border-radius:0!important}
+  .zip33 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.sample .stage{display:none!important}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body data-tab="fill">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 8 8 5.5L20 8"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4.5-5.5 8-5.5s7 1.500 8 5.500"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M20.500 3.500 10 14M20.500 3.500 14 20.500 10 14 3.500 10z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.500 6h.01M4.500 12h.01M4.500 18h.01"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 7.500h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 8V3.500h10V8M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="6.500" rx="1"/></symbol>
+  <symbol id="i-page" viewBox="0 0 24 24"><path d="M6 3h8l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM14 3v5h5"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+  <symbol id="i-del" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13"/></symbol>
+  <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></symbol>
+</svg>
+
+<header class="top">
+  <span class="tile" style="--c:var(--blue)"><svg><use href="#i-mail"/></svg></span>
+  <h1>信封標籤產生器</h1>
+  <button class="btn icon" id="themeBtn" type="button" aria-label="切換淺色或深色模式"><svg><use id="themeIcon" href="#i-moon"/></svg></button>
+  <button class="btn pri" id="printBtn" type="button"><svg><use href="#i-print"/></svg>列印</button>
+</header>
+
+<main class="main">
+  <!-- 左欄：依填寫順序 ① ② ③ -->
+  <div class="col fill">
+    <section class="card" data-pane="fill" id="recCard">
+      <div class="card-h">
+        <span class="tile" style="--c:var(--n1)">1</span>
+        <h2 id="recTitleText">收件人</h2>
+        <div class="seg" id="entrySeg" role="group" aria-label="輸入方式"><button type="button" data-v="single">單筆</button><button type="button" data-v="batch">貼多筆</button></div>
+      </div>
+      <form id="recForm" autocomplete="off" novalidate>
+        <div class="quick" id="quickBox"><div class="chips" id="historyChips" aria-label="快速填入" style="--c:var(--green);--ct:var(--ok)"></div></div>
+        <div class="grid">
+          <div class="f s12 d6" id="nameCell"><label for="recName"><span>姓名／公司 <i>必填</i></span></label><input class="in" id="recName" enterkeyhint="next" placeholder="例：陳小明"></div>
+          <div class="f s6 d3 zh"><label for="recTitle">稱謂</label><select class="in" id="recTitle"></select><input class="in" id="recTitleC" placeholder="自填稱謂" aria-label="自填稱謂" hidden></div>
+          <div class="f s6 d3 zh"><label for="recHonor">啟封詞<small id="honorHint"></small></label><select class="in" id="recHonor"></select><input class="in" id="recHonorC" placeholder="自填啟封詞" aria-label="自填啟封詞" hidden></div>
+          <div class="f s12"><label for="recAddress"><span><span id="addrLabel">地址</span> <i>必填</i></span></label><input class="in" id="recAddress" enterkeyhint="next" placeholder="例：台北市大安區金山南路 2 段 55 號"></div>
+          <div class="f s12 eng"><label for="recCity"><span>鄉鎮、縣市 <i>必填</i></span></label><input class="in" id="recCity" enterkeyhint="next" placeholder="Zhongzheng Dist., Taipei City"></div>
+          <div class="f s12 eng"><label for="recCountry">國名（自動轉大寫）</label><input class="in" id="recCountry" enterkeyhint="next" value="TAIWAN (R.O.C.)"></div>
+          <div class="f s5"><label for="recZip"><span>郵遞區號</span><small class="num" id="zipHint">0/6</small></label><input class="in num" id="recZip" inputmode="numeric" maxlength="12" enterkeyhint="next" placeholder="106409"></div>
+          <div class="f s7"><label for="recPhone">電話（選填）</label><input class="in num" id="recPhone" type="tel" enterkeyhint="done" placeholder="0912-345-678"></div>
+          <div class="f s5"><div class="cap">份數</div><div class="step"><button type="button" data-step="-1" data-for="recCopies" aria-label="份數減一">−</button><input class="num" type="number" id="recCopies" min="1" max="99" value="1" inputmode="numeric" aria-label="份數"><button type="button" data-step="1" data-for="recCopies" aria-label="份數加一">+</button></div></div>
+          <div class="s7" style="display:flex;gap:.5rem;align-items:flex-end"><button class="btn" type="button" id="cancelBtn" hidden style="height:2.625rem;padding:0 .75rem">取消</button><button class="btn go" id="addBtn" style="flex:1;height:2.625rem">加入名單</button></div>
+        </div>
+      </form>
+      <div id="batchBox" hidden>
+        <p class="note" style="margin-bottom:.5rem">可從 Excel 直接複製貼上，每行一筆，欄位順序：<br><b class="zh">區號、地址、姓名、稱謂、啟封詞、電話、份數</b><b class="eng">區號、門牌路名、鄉鎮縣市、姓名、國名、電話、份數（用 Tab 或 | 分隔）</b></p>
+        <textarea class="in" id="batchInput" rows="6" aria-label="批次貼上名單" placeholder="106409, 台北市大安區金山南路 2 段 55 號, 陳小明, 先生, 鈞啟, , 2"></textarea>
+        <div style="display:flex;gap:.5rem;margin-top:.625rem"><button class="btn go" type="button" id="appendBtn" style="flex:1">加入名單</button><button class="btn" type="button" id="replaceBtn">取代全部</button></div>
+      </div>
+    </section>
+
+    <section class="card" data-pane="layout">
+      <div class="card-h"><span class="tile" style="--c:var(--n2)">2</span><h2>信封與排版</h2></div>
+      <div class="grid">
+        <div class="seg s12" id="modeSeg" role="group" aria-label="標籤內容"><button type="button" data-v="combo">寄件＋收件</button><button type="button" data-v="recipient">收件名條</button><button type="button" data-v="sender">僅寄件人</button></div>
+        <div class="seg s12" id="orientSeg" role="group" aria-label="書寫格式"><button type="button" data-v="vertical">直式</button><button type="button" data-v="horizontal">橫式</button><button type="button" data-v="english">英文</button></div>
+        <div class="f s12"><select class="in" id="spec" aria-label="信封尺寸">
+          <optgroup label="直式"><option value="120x230" data-o="vertical">中式 12K　120 × 230 mm</option><option value="150x250" data-o="vertical">中式 9K　150 × 250 mm</option><option value="195x270" data-o="vertical">中式 6K　195 × 270 mm</option></optgroup>
+          <optgroup label="橫式"><option value="222x105" data-o="horizontal">標準西式　222 × 105 mm</option><option value="235x120" data-o="horizontal">加長西式　235 × 120 mm</option><option value="162x114" data-o="horizontal">歐式小信封　162 × 114 mm</option><option value="250x176" data-o="horizontal">B5 公文　250 × 176 mm</option><option value="324x229" data-o="horizontal">A4 公文　324 × 229 mm</option></optgroup>
+        </select></div>
+        <div class="s4"><div class="cap">每頁欄數</div><div class="seg num" id="colSeg" role="group" aria-label="每頁欄數"><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button></div></div>
+        <div class="s4"><div class="cap">每頁列數</div><div class="seg num" id="rowSeg" role="group" aria-label="每頁列數"><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button><button type="button" data-v="6">6</button><button type="button" data-v="8">8</button></div></div>
+        <div class="s4"><div class="cap">整份重複</div><div class="step"><button type="button" data-step="-1" data-for="repeat" aria-label="重複減一" style="width:1.875rem">−</button><input class="num" type="number" id="repeat" min="1" max="24" value="1" inputmode="numeric" aria-label="整份重複次數"><button type="button" data-step="1" data-for="repeat" aria-label="重複加一" style="width:1.875rem">+</button></div></div>
+        <details class="s12 more" id="pasteBox"><summary class="row-s">名條貼在哪裡<svg class="chev"><use href="#i-chev"/></svg></summary>
+          <svg class="paste" viewBox="0 0 320 176" role="img" aria-label="名條距信封左緣 15、右緣 40、下緣 20 毫米，並距寄件人 15 毫米">
+            <rect class="env" x="1" y="1" width="318" height="174" rx="8"/><path class="bar" d="M1 140h318v27a8 8 0 0 1-8 8H9a8 8 0 0 1-8-8z"/>
+            <text x="14" y="26">寄件人</text><rect class="dash" x="276" y="12" width="32" height="38"/><text x="292" y="35" text-anchor="middle">郵票</text>
+            <rect class="tag" x="34" y="66" width="214" height="54" rx="3"/><text class="t" x="141" y="98" text-anchor="middle">收件名條</text>
+            <path class="dim" d="M3 93h29M250 93h67M80 32v32M282 142v31"/><text class="d" x="17" y="86" text-anchor="middle">15</text><text class="d" x="284" y="86" text-anchor="middle">40</text><text class="d" x="88" y="52">15</text><text class="d" x="276" y="163" text-anchor="end">20 留給條碼</text>
+          </svg><p class="note">單位 mm。名條至少 70 × 25 mm，貼正、傾斜不超過 5 度。</p></details>
+        <details class="s12 more"><summary class="row-s">顯示選項<svg class="chev"><use href="#i-chev"/></svg></summary><div class="switches">
+          <label class="sw">標楷體字型<input type="checkbox" id="serif" style="--c:var(--orange)"></label>
+          <label class="sw">區號紅框格<input type="checkbox" id="boxes" style="--c:var(--pink)"></label>
+          <label class="sw">郵票輔助框<input type="checkbox" id="guides" style="--c:var(--purple)"></label>
+          <label class="sw">裁切虛線<input type="checkbox" id="cut" style="--c:var(--green)"></label>
+        </div></details>
+      </div>
+    </section>
+
+    <details class="card" data-pane="fill" id="senderCard">
+      <summary class="card-h"><span class="tile" style="--c:var(--n3)">3</span><h2>寄件人<span class="now" id="senderNow"></span></h2><svg class="chev"><use href="#i-chev"/></svg></summary>
+      <div class="quick" id="presetBox"><div class="cap">常用寄件人</div><div class="chips" id="presetChips" style="--c:var(--indigo);--ct:var(--text)"></div></div>
+      <div class="grid">
+        <div class="f s12 zh"><label for="senderName">姓名／公司</label><input class="in" id="senderName" value="林志豪"></div>
+        <div class="f s12 zh"><label for="senderAddress">地址</label><input class="in" id="senderAddress" value="台中市南屯區向上路 2 段 199 號"></div>
+        <div class="f s12 eng"><label for="senderNameE">英文姓名／公司</label><input class="in" id="senderNameE" placeholder="Pongo Design Co., Ltd."></div>
+        <div class="f s12 eng"><label for="senderAddressE">門牌、路名</label><input class="in" id="senderAddressE" placeholder="No. 123, Shiyi Rd."></div>
+        <div class="f s12 eng"><label for="senderCityE">鄉鎮、縣市</label><input class="in" id="senderCityE" placeholder="Da'an Dist., Taipei City"></div>
+        <div class="f s12 eng"><label for="senderCountryE">國名</label><input class="in" id="senderCountryE" value="TAIWAN (R.O.C.)"></div>
+        <div class="f s5"><label for="senderZip">郵遞區號</label><input class="in num" id="senderZip" inputmode="numeric" maxlength="7" value="408770"></div>
+        <div class="f s7"><label for="senderPhone">電話（選填）</label><input class="in num" id="senderPhone" type="tel" value="04-2255-8899"></div>
+        <button class="btn s12" type="button" id="savePreset">存成常用寄件人</button>
+        <p class="note s12">資料只存在這台裝置的瀏覽器。共用電腦用完請 <button class="link" type="button" id="wipeBtn" style="padding:0;text-decoration:underline">清除所有記憶</button></p>
+      </div>
+    </details>
+  </div>
+
+  <!-- 中欄：名單表格＋公式 -->
+  <div class="col">
+    <section class="card list-card" data-pane="list">
+      <div class="card-h"><span class="tile" style="--c:var(--n4)">4</span><h2>名單 <span class="num" id="listCount" style="color:var(--sub);font-weight:600;font-size:.875rem"></span></h2><button class="link" type="button" id="clearBtn">清空</button></div>
+      <div class="list-wrap"><table class="list"><thead><tr><th>收件人／地址</th><th>份數</th></tr></thead><tbody id="listBody"></tbody></table></div>
+    </section>
+    <section class="card calc-card" data-pane="list">
+      <div class="card-h" style="margin-bottom:.375rem"><span class="tile" style="--c:var(--purple)"><svg><use href="#i-calc"/></svg></span><h2>計算與檢查</h2><span class="badge" id="badge"></span></div>
+      <table class="calc num"><tbody>
+        <tr><td>每頁張數</td><td id="fPer"></td><td id="vPer"></td></tr>
+        <tr><td>總張數</td><td id="fTot"></td><td id="vTot"></td></tr>
+        <tr><td>列印頁數</td><td id="fPg"></td><td id="vPg"></td></tr>
+        <tr><td>標籤尺寸</td><td>寬 × 高</td><td id="vSize"></td></tr>
+        <tr><td>郵資估算</td><td><label>每封 <input class="in num" id="postage" type="number" min="0" step="1" inputmode="decimal" placeholder="填單價"> 元</label></td><td id="vPost"></td></tr>
+      </tbody></table>
+      <ul class="checks" id="checks"></ul>
+    </section>
+  </div>
+
+  <!-- 右欄：A4 預覽 -->
+  <div class="col view">
+    <section class="card pre" data-pane="preview">
+      <div class="tools">
+        <div><button class="btn sm icon" type="button" id="prevBtn" aria-label="上一頁"><svg><use href="#i-back"/></svg></button><b class="num" id="pageNo"></b><button class="btn sm icon" type="button" id="nextBtn" aria-label="下一頁"><svg><use href="#i-chev"/></svg></button></div>
+        <div><button class="btn sm icon" type="button" id="zoomOut" aria-label="縮小">−</button><button class="btn sm num" type="button" id="zoomFit" title="點一下回到自動填滿" style="min-width:4rem"></button><button class="btn sm icon" type="button" id="zoomIn" aria-label="放大">+</button></div>
+        <div class="loupe-ctl"><button class="btn sm" type="button" id="loupeBtn" aria-pressed="false"><svg><use href="#i-zoom"/></svg>放大鏡</button><select class="in" id="loupeX" aria-label="放大鏡倍率"><option value="2">2×</option><option value="3" selected>3×</option><option value="4">4×</option></select></div>
+      </div>
+      <div class="viewport" id="viewport"></div>
+      <p class="note">列印時請選 <b>A4、縮放 100%</b>。郵票輔助框只在畫面上顯示，不會印出來。</p>
+    </section>
+  </div>
+</main>
+
+<nav class="tabs" id="tabs" aria-label="主要分頁">
+  <button type="button" data-v="fill" style="--ct:var(--ok)"><svg><use href="#i-user"/></svg>填寫</button>
+  <button type="button" data-v="layout" style="--ct:var(--warn)"><svg><use href="#i-grid"/></svg>排版</button>
+  <button type="button" data-v="list" style="--ct:var(--purple)"><svg><use href="#i-list"/></svg>名單<em id="tabCount" class="num" hidden></em></button>
+  <button type="button" data-v="preview" style="--ct:var(--blue)"><svg><use href="#i-page"/></svg>預覽</button>
+</nav>
+<div class="lens" id="lens" aria-hidden="true"><div id="lensIn"></div></div>
+<div class="toast" id="toast" role="status"><span></span><button type="button" hidden>復原</button></div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const PX = 96 / 25.4, A4W = 210 * PX, A4H = 297 * PX;
+const KEY = { theme: 'apple_glass_env_theme', presets: 'apple_glass_env_presets', data: 'envelope_label_data', history: 'envelope_label_history' };
+// 原始檔的橫式留白設定（mm）
+const PAD = { left: 15, top: 15, right: 40, bottom: 20 };
+const SENDER = ['senderName', 'senderZip', 'senderAddress', 'senderPhone', 'senderNameE', 'senderAddressE', 'senderCityE', 'senderCountryE'];
+const CHECKS = ['serif', 'boxes', 'guides', 'cut'];
+const SAMPLE = { zip: '106409', address: '台北市大安區金山南路 2 段 55 號', name: '陳小明', title: '先生', honorific: '鈞啟', phone: '', copies: 1 };
+
+const SAMPLE_EN = { en: true, zip: '100', address: '5F., No. 23, Sec. 1, Fanli Rd.', city: 'Zhongzheng Dist., Taipei City', country: 'TAIWAN (R.O.C.)', name: 'Wang Xiaoming', title: '', honorific: '', phone: '', copies: 1 };
+const HOME = 'TAIWAN (R.O.C.)';
+const cfg = { mode: 'combo', orient: 'vertical', cols: 2, rows: 3 };
+let recipients = [], editing = -1, page = 1, pages = 1, zoom = null, scale = 1, loupe = false, sample = false;
+
+/* ---------- 小工具 ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const zipOf = s => String(s ?? '').replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/\D/g, '').slice(0, 6);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, Math.round(Number(v)) || a));
+const copiesOf = r => clamp(r.copies, 1, 99);
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+let storeWarned = false;
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { if (!storeWarned) { storeWarned = true; toast('此瀏覽器無法記憶資料，關閉後會消失'); } } };
+const isStrip = () => cfg.mode === 'recipient' && cfg.orient !== 'vertical';
+const isEn = () => cfg.orient === 'english';
+const cleanRec = r => ({ ...(r.en ? { en: true, city: String(r.city ?? '').trim(), country: (String(r.country ?? '').trim() || HOME).toUpperCase() } : {}), zip: r.en ? String(r.zip ?? '').trim().slice(0, 12) : zipOf(r.zip), address: String(r.address ?? '').trim(), name: String(r.name ?? '').trim(), title: String(r.title ?? '').trim(), honorific: String(r.honorific ?? '').trim(), phone: String(r.phone ?? '').trim(), copies: copiesOf(r) });
+
+let toastT;
+function toast(msg, undo) {
+  const t = $('toast'), b = t.lastElementChild;
+  t.firstElementChild.textContent = msg;
+  b.hidden = !undo;
+  b.onclick = () => { t.classList.remove('show'); undo?.(); };
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.remove('show'), undo ? 6000 : 2400);
+}
+const setSeg = (id, v) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(v))));
+const onSeg = (id, fn) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) fn(b.dataset.v); });
+
+/* ---------- 稱謂 / 啟封詞：常用選單＋自填 ---------- */
+function combo(selId, inId, options) {
+  const s = $(selId), c = $(inId);
+  s.innerHTML = options.map(o => `<option value="${o}">${o || '（不填）'}</option>`).join('') + '<option value="*">其他（自填）</option>';
+  const custom = on => { s.hidden = on; c.hidden = !on; };
+  s.addEventListener('change', () => { if (s.value === '*') { custom(true); c.value = ''; c.focus(); } });
+  c.addEventListener('blur', () => { if (!c.value.trim()) { custom(false); s.value = options[0]; changed(); } });
+  return {
+    get: () => c.hidden ? (s.value === '*' ? '' : s.value) : c.value.trim(),
+    set: v => { const known = options.includes(v); custom(!known); if (known) s.value = v; else c.value = v; }
+  };
+}
+const HONOR = { '鈞啟': '長官', '台啟': '平輩', '大啟': '平輩', '賜啟': '長輩', '安啟': '父母', '道啟': '師長', '親啟': '限本人', '收': '公司', '': '' };
+const title = combo('recTitle', 'recTitleC', ['先生', '小姐', '女士', '經理', '課長', '主任', '老師', '']);
+const honor = combo('recHonor', 'recHonorC', Object.keys(HONOR));
+
+/* ---------- 收件人表單 ---------- */
+const getForm = () => cleanRec({ name: $('recName').value, address: $('recAddress').value, zip: $('recZip').value, phone: $('recPhone').value, title: isEn() ? '' : title.get(), honorific: isEn() ? '' : honor.get(), en: isEn(), city: $('recCity').value, country: $('recCountry').value, copies: $('recCopies').value });
+function setForm(r) {
+  $('recName').value = r.name || ''; $('recAddress').value = r.address || ''; $('recZip').value = r.zip || ''; $('recPhone').value = r.phone || '';
+  title.set(r.title || (r.en || r.title === undefined ? '先生' : '')); honor.set(r.honorific || (r.en || r.honorific === undefined ? '鈞啟' : ''));
+  $('recCity').value = r.city || ''; $('recCountry').value = r.country || HOME; $('recCopies').value = copiesOf(r);
+  ['recName', 'recAddress', 'recCity'].forEach(i => $(i).classList.remove('bad'));
+  zipHint();
+}
+const honorHint = () => { $('honorHint').textContent = HONOR[honor.get()] || ''; };
+function zipHint() {
+  honorHint();
+  if (isEn()) { $('zipHint').textContent = ''; return; }
+  const n = zipOf($('recZip').value).length;
+  $('zipHint').textContent = `${n}/6`;
+  $('zipHint').style.color = n === 6 ? 'var(--ok)' : (n ? 'var(--warn)' : '');
+}
+function setEditing(i) {
+  editing = i;
+  const on = i >= 0;
+  $('recTitleText').textContent = on ? `修改第 ${i + 1} 筆` : '收件人';
+  $('addBtn').textContent = on ? '儲存修改' : '加入名單';
+  $('cancelBtn').hidden = !on;
+}
+function resetForm() { setEditing(-1); setForm({}); }
+
+/* ---------- 記憶 ---------- */
+function persist() {
+  store(KEY.data, {
+    recipients, sender: Object.fromEntries(SENDER.map(k => [k, $(k).value])),
+    settings: { ...cfg, spec: $('spec').value, repeat: repeat(), postage: $('postage').value, ...Object.fromEntries(CHECKS.map(k => [k, $(k).checked])) },
+    draft: editing < 0 ? getForm() : null
+  });
+}
+function remember(list) {
+  const id = r => r.name + '|' + r.address, seen = new Set();
+  const all = [...list.map(r => ({ ...r, copies: 1 })), ...load(KEY.history, [])].filter(r => !seen.has(id(r)) && seen.add(id(r)));
+  store(KEY.history, all.slice(0, 50));
+  drawHistory();
+}
+function drawHistory() {
+  const q = $('recName').value.trim(), all = load(KEY.history, []);
+  let hit = all.filter(r => !!r.en === isEn() && (r.name + r.address).toLowerCase().includes(q.toLowerCase()));
+  if (hit.length === 1 && hit[0].name === q && hit[0].address === $('recAddress').value.trim()) hit = [];
+  $('quickBox').hidden = !hit.length;
+  $('historyChips').innerHTML = hit.slice(0, 12).map(r => { const i = all.indexOf(r); return `<span class="chip"><button type="button" data-use="${i}" title="${esc(r.address)}">${esc(r.name)}</button><button type="button" data-forget="${i}" aria-label="移除 ${esc(r.name)} 的記憶">✕</button></span>`; }).join('');
+}
+function drawPresets() {
+  const list = load(KEY.presets, []);
+  $('presetBox').hidden = !list.length;
+  $('presetChips').innerHTML = list.map((p, i) => `<span class="chip"><button type="button" data-use="${i}">${esc(p.label)}</button><button type="button" data-forget="${i}" aria-label="移除 ${esc(p.label)}">✕</button></span>`).join('');
+}
+
+/* ---------- 計算 ---------- */
+const repeat = () => clamp($('repeat').value, 1, 24);
+function metrics() {
+  const [ew, eh] = $('spec').value.split('x').map(Number), v = cfg.orient === 'vertical';
+  const maxW = v ? ew - 24 : ew - PAD.left - PAD.right, maxH = v ? eh - 30 : eh - PAD.top - PAD.bottom;
+  const f = n => Math.floor(n * 10) / 10;
+  return { v, w: f(Math.min((192 - (cfg.cols - 1) * 4) / cfg.cols, maxW)), h: f(Math.min((279 - (cfg.rows - 1) * 4) / cfg.rows, maxH)) };
+}
+function drawCalc(total, m, failed) {
+  const per = cfg.cols * cfg.rows, sum = recipients.reduce((s, r) => s + copiesOf(r), 0), rp = repeat(), pg = Math.ceil(total / per);
+  $('fPer').textContent = `${cfg.cols} 欄 × ${cfg.rows} 列`; $('vPer').textContent = `${per} 張`;
+  $('fTot').textContent = cfg.mode === 'sender' ? `重複 ${rp}` : `份數合計 ${sum} × 重複 ${rp}`; $('vTot').textContent = `${total} 張`;
+  const spare = pg * per - total;
+  $('fPg').textContent = `${total} ÷ ${per} 進位${spare ? `，空 ${spare} 格` : ''}`; $('vPg').textContent = `${pg} 頁`;
+  $('vSize').textContent = `${m.w} × ${m.h} mm`;
+  const cost = Number($('postage').value) || 0;
+  $('vPost').textContent = cost > 0 ? `${(Math.round(cost * 100) * total / 100).toLocaleString('zh-TW')} 元` : '—';
+
+  const out = [], zipBad = isEn() ? 0 : recipients.filter(r => zipOf(r.zip).length !== 6).length, other = recipients.filter(r => !!r.en !== isEn()).length;
+  if (cfg.mode !== 'sender') {
+    if (!recipients.length) out.push(['warn', '名單還是空的，請先加入收件人']);
+    else {
+      const miss = recipients.filter(r => !r.name || !r.address).length;
+      if (miss) out.push(['err', `${miss} 筆缺少姓名或地址`]);
+      if (other) out.push(['err', isEn() ? `${other} 筆是中文資料，請按編輯補上英文地址` : `${other} 筆是英文資料，請改選「英文」格式或編輯`]);
+      if (recipients.some(r => /^(敬啟|啟)$/.test(r.honorific))) out.push(['warn', '收件人不宜用「敬啟」或單獨「啟」，建議改「台啟」']);
+      if (zipBad) out.push(['warn', `${zipBad} 筆收件人區號不是 6 碼`]);
+    }
+  }
+  if (cfg.mode !== 'recipient') {
+    const need = isEn() ? ['senderNameE', 'senderAddressE', 'senderCityE'] : ['senderName', 'senderAddress'];
+    if (need.some(k => !$(k).value.trim())) out.push(['err', isEn() ? '寄件人英文資料還沒填完' : '寄件人缺少姓名或地址']);
+    if (!isEn() && zipOf($('senderZip').value).length !== 6) out.push(['warn', '寄件人區號不是 6 碼']);
+  }
+  if (isStrip() && (m.w < 70 || m.h < 25)) out.push(['err', '名條小於 70 × 25 mm，請減少欄數或改大信封']);
+  if (failed) out.push(['err', `${failed} 張文字太長會被切掉，請減少欄列數或縮短內容`]);
+  const lv = out.some(o => o[0] === 'err') ? 'err' : out.length ? 'warn' : 'ok';
+  if (!out.length) out.push(['ok', '資料齊全、文字都放得下，可以列印']);
+  $('badge').className = 'badge ' + lv;
+  $('badge').textContent = { ok: '可以列印', warn: '請留意', err: '需修正' }[lv];
+  $('checks').innerHTML = out.map(o => `<li class="${o[0]}">${o[1]}</li>`).join('');
+}
+
+/* ---------- 標籤內容 ---------- */
+const fs = pt => `font-size:calc(${pt}pt * var(--fit,1))`;
+const vtext = s => String(s || '').split(/(\d+)/).map(t => /^\d{2}$/.test(t) ? `<span class="tcy">${t}</span>` : esc(t)).join('');
+const tight = s => String(s || '').replace(/([\u4e00-\u9fff])\s+(?=\d)/g, '$1').replace(/(\d)\s+(?=[\u4e00-\u9fff])/g, '$1');
+const zipHtml = (z, small) => {
+  const d = zipOf(z);
+  if (!$('boxes').checked) return `<span class="zip-t">${d}</span>`;
+  const c = Array.from({ length: 6 }, (_, i) => `<i>${d[i] || ''}</i>`);
+  return `<span class="zip33${small ? ' s' : ''}">${c.slice(0, 3).join('')}<u></u>${c.slice(3).join('')}</span>`;
+};
+const toLine = (r, v) => [r.name, r.title, r.honorific].filter(Boolean).map((p, i) => v ? (i ? vtext(p) : `<span class="first">${vtext(p)}</span>`) : `<span style="display:inline-block">${esc(p)}</span>`).join(v ? '<i class="gap"></i>' : ' ');
+const telEn = (p, pt) => p ? `<div class="mut" style="${fs(pt)}">TEL: ${esc(p)}</div>` : '';
+// 英文：姓名 → 門牌路名 → 鄉鎮縣市＋區號 → 國名（大寫）
+const enLines = (n, a, c, z, k, pt) => `<div class="b" style="${fs(pt)}">${esc(n)}</div>` + [a, [c, z].filter(Boolean).join(' '), (k || '').toUpperCase()].filter(Boolean).map(t => `<div style="${fs(pt)};text-wrap:pretty">${esc(t)}</div>`).join('');
+function fromEn() {
+  const g = k => $(k).value.trim();
+  if (!g('senderNameE') && !g('senderAddressE') && !g('senderCityE')) return '';
+  return `<div class="mut" style="line-height:1.35">${enLines(g('senderNameE'), g('senderAddressE'), g('senderCityE'), zipOf(g('senderZip')), g('senderCountryE'), 8.5)}${telEn(g('senderPhone'), 8)}</div>`;
+}
+function fromBlock(v) {
+  if (isEn()) return fromEn();
+  const n = $('senderName').value.trim(), a = $('senderAddress').value.trim(), p = $('senderPhone').value.trim();
+  const tel = p ? `<div class="${v ? 'tel' : 'mut'}" style="${fs(8.5)}">TEL：${esc(p)}</div>` : '';
+  return v
+    ? `<div class="v"><div class="mut" style="${fs(9.5)}">${vtext(tight(a))}</div><div class="b" style="${fs(10.5)}">${vtext(n)}${n ? '<i class="gap"></i>緘' : ''}</div>${tel}</div>`
+    : `<div style="line-height:1.3"><div class="b num" style="${fs(9)}">${zipOf($('senderZip').value)}</div><div class="mut" style="${fs(9)}">${esc(a)}</div><div class="b" style="${fs(9.5)}">${esc(n)}${n ? ' 寄' : ''}</div>${tel}</div>`;
+}
+// 橫式地址換行時，數字與「段、號、樓」不拆開
+const addrLine = s => esc(s).replace(/(\d+)\s+(?=[段巷弄號樓])/g, '$1\u00a0').replace(/之\s+(?=\d)/g, '之\u00a0');
+function labelHtml(r, m) {
+  const open = `<div class="label${isEn() ? ' latin' : $('serif').checked ? ' serif' : ''}${$('cut').checked ? ' cut' : ''}${m.v && r ? ' vert' : ''}" style="width:${m.w}mm;height:${m.h}mm">`;
+  if (!r) return `${open}${fromBlock(false)}</div>`;
+  const k = Math.max(1, Math.min(1.5, m.h / 90, m.w / 62)); // 標籤較高時字級跟著放大
+  if (isStrip()) return `${open.replace('class="label', 'data-min="0.9" class="label')}<div class="strip-in">${isEn()
+    ? enLines(r.name, r.address, r.city, r.zip, r.country, 13)
+    : `<div class="z" style="${fs(13)}">${zipOf(r.zip)}</div><div style="${fs(13)};text-wrap:pretty">${addrLine(r.address)}</div><div class="b" style="${fs(14)}">${toLine(r, false)}</div>`}${r.phone ? `<div class="mut" style="${fs(9)}">TEL: ${esc(r.phone)}</div>` : ''}</div></div>`;
+  const from = cfg.mode === 'combo', g = $('guides').checked;
+  if (m.v) return `${open}
+    <div class="row">${g ? '<span class="stamp sv">郵票</span>' : ''}<span style="margin-left:auto">${zipHtml(r.zip)}</span></div>
+    <div class="v-stage">
+      <div class="v-addr"><div class="v" style="${fs(+(12 * k).toFixed(1))}"><div>${vtext(tight(r.address))}</div>${r.phone ? `<div class="tel" style="${fs(9)}">TEL：${esc(r.phone)}</div>` : ''}</div></div>
+      <div class="v-to b"><div class="v" style="${fs(+(19 * k).toFixed(1))};letter-spacing:.08em">${toLine(r, true)}</div></div>
+      ${from ? `<div class="v-from">${fromBlock(true)}</div>` : ''}
+    </div>
+    <div class="v-bot">${from ? zipHtml($('senderZip').value, true) : ''}</div></div>`;
+  const kh = m.w > 120 ? 1.25 : 1;
+  const body = isEn()
+    ? `<div style="line-height:1.5">${enLines(r.name, r.address, r.city, r.zip, r.country, 12 * kh)}${telEn(r.phone, 9)}</div>`
+    : '';
+  return `${open}
+    <div class="row"><div style="flex:1;min-width:0">${from ? fromBlock(false) : ''}</div>${g ? '<span class="stamp" style="width:11mm;height:13mm;display:grid;place-items:center;padding:0">郵票</span>' : ''}</div>
+    <div class="h-mid"${m.w < 80 ? ' style="padding-left:18%"' : ''}>${body || `<div style="margin-bottom:1mm">${zipHtml(r.zip)}</div><div style="${fs(12 * kh)};text-wrap:pretty">${addrLine(r.address)}</div><div class="b" style="${fs(14 * kh)};margin-top:1.2mm">${toLine(r, false)}</div>${r.phone ? `<div class="mut" style="${fs(9)};margin-top:.8mm">TEL：${esc(r.phone)}</div>` : ''}`}</div>
+    ${g ? '<div class="barcode">底部留白（條碼讀取區）</div>' : ''}</div>`;
+}
+// 文字放不下：先縮字，再把名稱與稱謂分兩行，最小縮到 60%；回傳仍放不下的張數
+function fitLabels() {
+  document.body.classList.add('measuring');
+  const over = e => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1;
+  const memo = new Map();
+  let failed = 0;
+  $('viewport').querySelectorAll('.label').forEach(card => {
+    const key = card.innerHTML, els = card.classList.contains('vert') ? [...card.querySelectorAll('.v')] : [card];
+    let res = memo.get(key);
+    if (!res) {
+      res = els.map(el => {
+        let fit = 1, two = false;
+        const shrink = min => { while (over(el) && fit > min) { fit = Math.max(min, +(fit - .05).toFixed(2)); el.style.setProperty('--fit', fit); } };
+        const floor = Number(card.dataset.min) || .6;
+        shrink(Math.max(.68, floor));
+        if (over(el) && el.querySelector('.first')) { two = true; el.classList.add('two'); fit = 1; el.style.setProperty('--fit', 1); }
+        shrink(floor);
+        return { fit, two, bad: over(el) };
+      });
+      memo.set(key, res);
+    } else els.forEach((el, i) => { el.style.setProperty('--fit', res[i].fit); el.classList.toggle('two', res[i].two); });
+    if (res.some(x => x.bad)) failed++;
+  });
+  document.body.classList.remove('measuring');
+  return failed;
+}
+
+/* ---------- 畫面更新 ---------- */
+function render() {
+  const v = cfg.orient === 'vertical';
+  const strip = isStrip(), okRows = strip ? [3, 4, 6, 8] : v ? [1, 2, 3] : [1, 2, 3, 4];
+  if (!okRows.includes(cfg.rows)) cfg.rows = strip ? 6 : 3;
+  $('rowSeg').querySelectorAll('button').forEach(b => { b.hidden = !okRows.includes(Number(b.dataset.v)); });
+  $('pasteBox').hidden = !strip;
+  setSeg('modeSeg', cfg.mode); setSeg('orientSeg', cfg.orient); setSeg('colSeg', cfg.cols); setSeg('rowSeg', cfg.rows);
+  const en = isEn();
+  document.body.classList.toggle('en', en);
+  $('addrLabel').textContent = en ? '門牌、弄巷、路街' : '地址';
+  $('recName').placeholder = en ? 'Wang Xiaoming' : '例：陳小明';
+  $('recAddress').placeholder = en ? '5F., No. 23, Sec. 1, Fanli Rd.' : '例：台北市大安區金山南路 2 段 55 號';
+  $('recZip').inputMode = en ? 'text' : 'numeric';
+  $('batchInput').placeholder = en ? '100 | 5F., No. 23, Sec. 1, Fanli Rd. | Zhongzheng Dist., Taipei City | Wang Xiaoming | TAIWAN (R.O.C.) | | 1' : '106409, 台北市大安區金山南路 2 段 55 號, 陳小明, 先生, 鈞啟, , 2';
+  $('serif').disabled = $('boxes').disabled = en;
+  zipHint();
+  $('recCard').hidden = cfg.mode === 'sender';
+  $('senderNow').textContent = (en ? ['senderNameE', 'senderAddressE'] : ['senderName', 'senderAddress']).map(k => $(k).value.trim()).filter(Boolean).join('・') || '尚未填寫';
+
+  const m = metrics(), per = cfg.cols * cfg.rows, rp = repeat();
+  let items = cfg.mode === 'sender' ? Array(rp).fill(null) : recipients.flatMap(r => Array(copiesOf(r) * rp).fill(r));
+  const total = items.length;
+  sample = !total;
+  if (sample) { const d = getForm(); items = [d.name || d.address ? d : isEn() ? SAMPLE_EN : SAMPLE]; }
+  document.body.classList.toggle('sample', sample);
+  pages = Math.ceil(items.length / per);
+  page = clamp(page, 1, pages);
+  let html = sample ? '<span class="badge sample-tag">預覽示意，加入名單後才會列印</span>' : '';
+  for (let p = 0; p < pages; p++) html += `<div class="stage"><div class="box"><div class="sheet"><div class="labels" style="grid-template-columns:repeat(${cfg.cols},${m.w}mm)">${items.slice(p * per, (p + 1) * per).map(r => labelHtml(r, m)).join('')}</div></div></div></div>`;
+  $('viewport').innerHTML = html;
+  drawCalc(total, m, fitLabels());
+  showPage();
+  rescale();
+  persist();
+}
+let rt;
+const changed = () => { clearTimeout(rt); rt = setTimeout(render, 120); };
+function showPage() {
+  $('viewport').querySelectorAll('.stage').forEach((s, i) => s.classList.toggle('on', i + 1 === page));
+  $('pageNo').textContent = `${page} / ${pages}`;
+  $('prevBtn').disabled = page <= 1; $('nextBtn').disabled = page >= pages;
+  if (loupe) syncLens();
+}
+function rescale() {
+  const vp = $('viewport');
+  vp.classList.toggle('manual', zoom !== null);
+  const { clientWidth: w, clientHeight: h } = vp;
+  if (!w || !h) return;
+  scale = zoom ?? Math.max(.1, Math.min((w - 20) / A4W, (h - 20) / A4H));
+  vp.querySelectorAll('.box').forEach(b => { b.style.width = A4W * scale + 'px'; b.style.height = A4H * scale + 'px'; b.firstElementChild.style.transform = `scale(${scale})`; });
+  $('zoomFit').textContent = Math.round(scale * 100) + '%';
+}
+function drawList() {
+  const n = recipients.length, sum = recipients.reduce((s, r) => s + copiesOf(r), 0);
+  $('listCount').textContent = n ? `${n} 筆・${sum} 份` : '';
+  $('clearBtn').hidden = !n; $('tabCount').hidden = !n; $('tabCount').textContent = n;
+  $('listBody').innerHTML = n ? recipients.map((r, i) => `<tr class="${i === editing ? 'editing' : ''}"><td><div class="who">${esc(r.name) || '（未填姓名）'} <small>${esc([r.title, r.honorific].filter(Boolean).join(' '))}</small></div><div><span class="zip num${r.en || r.zip.length === 6 ? '' : ' bad-zip'}">${esc(r.zip) || '無區號'}</span> ${esc([r.address, r.city].filter(Boolean).join(', '))}</div>${r.phone ? `<div class="note num">${esc(r.phone)}</div>` : ''}</td>
+    <td><div class="step mini num"><button type="button" data-a="dec" data-i="${i}" aria-label="減一份">−</button><b>${copiesOf(r)}</b><button type="button" data-a="inc" data-i="${i}" aria-label="加一份">+</button></div><div class="acts"><button class="btn sm icon blue" type="button" data-a="edit" data-i="${i}" aria-label="編輯 ${esc(r.name)}"><svg><use href="#i-edit"/></svg></button><button class="btn sm icon red" type="button" data-a="del" data-i="${i}" aria-label="刪除 ${esc(r.name)}"><svg><use href="#i-del"/></svg></button></div></td></tr>`).join('')
+    : '<tr><td colspan="2" class="empty">還沒有收件人<br>填好姓名和地址後按「加入名單」</td></tr>';
+}
+const refresh = () => { drawList(); render(); };
+function setTab(t) { document.body.dataset.tab = t; $('tabs').querySelectorAll('button').forEach(b => b.dataset.v === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); scrollTo(0, 0); hideLens(); rescale(); }
+function setTheme(t) { document.documentElement.classList.toggle('dark', t === 'dark'); $('themeIcon').setAttribute('href', t === 'dark' ? '#i-sun' : '#i-moon'); }
+function setOrient(o) {
+  cfg.orient = o;
+  const s = $('spec'), want = o === 'vertical' ? o : 'horizontal';
+  if (s.selectedOptions[0].dataset.o !== want) s.value = s.querySelector(`[data-o=${want}]`).value;
+  page = 1; render(); drawHistory();
+}
+function setEntry(v) { setSeg('entrySeg', v); $('recForm').hidden = v !== 'single'; $('batchBox').hidden = v !== 'batch'; }
+// 變更名單並提供復原
+function replaceList(next, msg) { const old = recipients; recipients = next; resetForm(); refresh(); toast(msg, () => { recipients = old; resetForm(); refresh(); }); }
+
+/* ---------- 事件 ---------- */
+$('recForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const r = getForm();
+  $('recName').classList.toggle('bad', !r.name); $('recAddress').classList.toggle('bad', !r.address);
+  if (!r.name || !r.address) { (r.name ? $('recAddress') : $('recName')).focus(); return toast(r.name ? '請填寫地址' : '請填寫姓名或公司'); }
+  $('recCity').classList.toggle('bad', isEn() && !r.city);
+  if (isEn() && !r.city) { $('recCity').focus(); return toast('請填寫鄉鎮、縣市'); }
+  const wasEdit = editing >= 0;
+  if (wasEdit) recipients[editing] = r; else recipients.push(r);
+  resetForm(); remember([r]); refresh();
+  toast(wasEdit ? '已儲存修改' : `已加入「${r.name}」`);
+  if (matchMedia('(min-width:1024px)').matches) $('recName').focus();
+});
+// Enter 依填寫順序跳下一格，最後一格直接加入
+const ORDER = () => ['recName', 'recAddress', ...(isEn() ? ['recCity', 'recCountry'] : []), 'recZip', 'recPhone'];
+$('recForm').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+  const o = ORDER(), i = o.indexOf(e.target.id);
+  if (i >= 0 && i < o.length - 1) { e.preventDefault(); $(o[i + 1]).focus(); }
+});
+$('recForm').addEventListener('input', e => {
+  e.target.classList.remove('bad');
+  if (e.target.id === 'recZip') zipHint();
+  honorHint();
+  if (e.target.id === 'recName' || e.target.id === 'recAddress') drawHistory();
+  if (!recipients.length) changed(); else if (editing < 0) persist();
+});
+$('cancelBtn').addEventListener('click', () => { resetForm(); drawHistory(); drawList(); persist(); });
+$('historyChips').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const all = load(KEY.history, []);
+  if (b.dataset.use) { setForm(all[b.dataset.use]); drawHistory(); changed(); toast('已帶入，確認後按「' + $('addBtn').textContent + '」'); }
+  else { all.splice(Number(b.dataset.forget), 1); store(KEY.history, all); drawHistory(); }
+});
+function parseBatch(t) {
+  return t.split(/\r?\n/).filter(l => l.trim()).map(l => {
+    const en = isEn();
+    const p = (l.includes('\t') ? l.split('\t') : l.includes('|') ? l.split('|') : en ? [l] : l.split(/[,，]/)).map(s => s.trim().replace(/^"|"$/g, ''));
+    if (p.length < 3 || /姓名|地址/.test(p[0] + p[1]) && !zipOf(p[0]) && /姓名/.test(l)) return null;
+    if (en) return cleanRec({ en, zip: p[0], address: p[1], city: p[2], name: p[3], country: p[4], phone: p[5], copies: p[6] });
+    return cleanRec({ zip: p[0], address: p[1], name: p[2], title: p[3] ?? '先生', honorific: p[4] ?? '鈞啟', phone: p[5], copies: p[6] });
+  }).filter(r => r && (r.name || r.address));
+}
+const importBatch = replace => {
+  const got = parseBatch($('batchInput').value);
+  if (!got.length) return toast('讀不到資料，請確認欄位順序');
+  $('batchInput').value = '';
+  remember(got.filter(r => r.name && r.address));
+  drawHistory();
+  replaceList(replace ? got : [...recipients, ...got], `已${replace ? '取代為' : '加入'} ${got.length} 筆`);
+};
+$('appendBtn').addEventListener('click', () => importBatch(false));
+$('replaceBtn').addEventListener('click', () => importBatch(true));
+$('listBody').addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const i = Number(b.dataset.i), r = recipients[i], a = b.dataset.a;
+  if (a === 'inc' || a === 'dec') { r.copies = clamp(copiesOf(r) + (a === 'inc' ? 1 : -1), 1, 99); if (i === editing) $('recCopies').value = r.copies; refresh(); }
+  if (a === 'del') replaceList(recipients.filter((_, k) => k !== i), `已刪除「${r.name}」`);
+  if (a === 'edit') { setEntry('single'); setEditing(i); setForm(r); drawHistory(); drawList(); setTab('fill'); $('recName').focus(); }
+});
+$('clearBtn').addEventListener('click', () => replaceList([], '已清空名單'));
+onSeg('entrySeg', setEntry);
+onSeg('modeSeg', v => {
+  if (v === 'recipient' && cfg.mode !== v) { cfg.mode = v; cfg.rows = 6; return setOrient(isEn() ? 'english' : 'horizontal'); }
+  cfg.mode = v; page = 1; if (v === 'sender') $('senderCard').open = true; render(); });
+onSeg('orientSeg', setOrient);
+onSeg('colSeg', v => { cfg.cols = Number(v); page = 1; render(); });
+onSeg('rowSeg', v => { cfg.rows = Number(v); page = 1; render(); });
+onSeg('tabs', setTab);
+$('spec').addEventListener('change', e => setOrient(isEn() && e.target.selectedOptions[0].dataset.o === 'horizontal' ? 'english' : e.target.selectedOptions[0].dataset.o));
+document.addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (!b) return; const i = $(b.dataset.for); i.value = clamp(Number(i.value) + Number(b.dataset.step), Number(i.min), Number(i.max)); i.dispatchEvent(new Event('input', { bubbles: true })); });
+['recCopies', 'repeat'].forEach(k => $(k).addEventListener('blur', e => { e.target.value = clamp(e.target.value, Number(e.target.min), Number(e.target.max)); }));
+[...SENDER, 'repeat', 'postage', ...CHECKS].forEach(k => $(k).addEventListener('input', changed));
+$('savePreset').addEventListener('click', () => {
+  const p = Object.fromEntries(SENDER.map(k => [k, $(k).value.trim()]));
+  if (!p.senderName && !p.senderNameE) return toast('請先填寫寄件人');
+  p.label = (p.senderName || p.senderNameE).slice(0, 10);
+  store(KEY.presets, [p, ...load(KEY.presets, []).filter(x => x.senderName !== p.senderName || x.senderAddress !== p.senderAddress)].slice(0, 8));
+  drawPresets(); toast(`已存「${p.label}」`);
+});
+$('presetChips').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const all = load(KEY.presets, []);
+  if (b.dataset.use) { SENDER.forEach(k => $(k).value = all[b.dataset.use][k] || (k === 'senderCountryE' ? HOME : '')); render(); }
+  else { all.splice(Number(b.dataset.forget), 1); store(KEY.presets, all); drawPresets(); }
+});
+$('wipeBtn').addEventListener('click', () => {
+  if (!confirm('會清除名單、快速填入、常用寄件人和目前的寄件人資料，而且無法復原。確定嗎？')) return;
+  Object.values(KEY).forEach(k => { try { localStorage.removeItem(k); } catch {} });
+  recipients = []; SENDER.forEach(k => $(k).value = ''); $('senderCountryE').value = HOME; $('batchInput').value = ''; $('postage').value = '';
+  resetForm(); drawHistory(); drawPresets(); refresh(); toast('已清除所有記憶');
+});
+$('themeBtn').addEventListener('click', () => { const t = document.documentElement.classList.contains('dark') ? 'light' : 'dark'; setTheme(t); try { localStorage.setItem(KEY.theme, t); } catch {} });
+$('printBtn').addEventListener('click', () => { clearTimeout(rt); render(); if (sample) { setTab('fill'); return toast('名單是空的，請先加入收件人'); } print(); });
+$('prevBtn').addEventListener('click', () => { page--; showPage(); });
+$('nextBtn').addEventListener('click', () => { page++; showPage(); });
+const zoomBy = d => { zoom = Math.max(.2, Math.min(2.5, scale + d)); rescale(); };
+$('zoomIn').addEventListener('click', () => zoomBy(.15));
+$('zoomOut').addEventListener('click', () => zoomBy(-.15));
+$('zoomFit').addEventListener('click', () => { zoom = null; rescale(); });
+
+/* ---------- 放大鏡（PC） ---------- */
+const hideLens = () => { $('lens').style.display = 'none'; };
+function syncLens() { const s = document.querySelector('.stage.on .sheet'); if (!s) return; const c = s.cloneNode(true); c.style.transform = 'none'; $('lensIn').replaceChildren(c); }
+$('loupeBtn').addEventListener('click', () => { loupe = !loupe; $('loupeBtn').setAttribute('aria-pressed', loupe); $('loupeBtn').classList.toggle('on', loupe); $('viewport').classList.toggle('loupe-on', loupe); if (loupe) { syncLens(); toast('把滑鼠移到 A4 紙上即可放大'); } else hideLens(); });
+$('viewport').addEventListener('mousemove', e => {
+  const s = loupe && document.querySelector('.stage.on .sheet'); if (!s) return hideLens();
+  const r = s.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return hideLens();
+  const x = Number($('loupeX').value), L = $('lens').style;
+  L.display = 'block'; L.left = e.clientX - 100 + 'px'; L.top = e.clientY - 100 + 'px';
+  $('lensIn').style.transform = `translate(${97 - (e.clientX - r.left) / scale * x}px,${97 - (e.clientY - r.top) / scale * x}px) scale(${x})`;
+});
+$('viewport').addEventListener('mouseleave', hideLens);
+
+/* ---------- 啟動 ---------- */
+let theme = null;
+try { theme = localStorage.getItem(KEY.theme); } catch {}
+setTheme(theme || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'));
+const saved = load(KEY.data, {}), set = saved.settings || {};
+if (Array.isArray(saved.recipients)) recipients = saved.recipients.filter(r => r && typeof r === 'object').map(cleanRec);
+SENDER.forEach(k => { if (typeof saved.sender?.[k] === 'string') $(k).value = saved.sender[k]; });
+if (['combo', 'recipient', 'sender'].includes(set.mode)) cfg.mode = set.mode;
+if ($('spec').querySelector(`[value="${String(set.spec).replace(/[^\dx]/g, '')}"]`)) $('spec').value = set.spec;
+cfg.orient = $('spec').selectedOptions[0].dataset.o;
+if (set.orient === 'english' && cfg.orient === 'horizontal') cfg.orient = 'english';
+cfg.cols = clamp(set.cols ?? 2, 1, 3); cfg.rows = clamp(set.rows ?? 3, 1, 8);
+$('repeat').value = clamp(set.repeat, 1, 24); $('postage').value = set.postage || '';
+CHECKS.forEach(k => { $(k).checked = set[k] ?? true; });
+resetForm();
+if (saved.draft) setForm(saved.draft);
+setEntry('single'); drawHistory(); drawPresets(); setTab('fill'); refresh();
+new ResizeObserver(() => requestAnimationFrame(rescale)).observe($('viewport'));
+document.fonts?.ready.then(render);
+})();
+</script>
+</body>
+</html>
