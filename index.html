@@ -8,7 +8,7 @@
 <style>
 /* ========== 1. 色彩（淺色 / 深色） ========== */
 :root{
-  --n1:#1f8a3b;--n2:#c25a00;--n3:#5856d6;--n4:#0b7f95;--blue:#007aff;--green:#34c759;--orange:#ff9500;--pink:#ff2d55;--purple:#af52de;--teal:#30b0c7;--indigo:#5856d6;
+  --g:#1f8a3b;--v:#5856d6;--n1:#1f8a3b;--n2:#c25a00;--n3:#5856d6;--n4:#0b7f95;--blue:#007aff;--green:#34c759;--orange:#ff9500;--pink:#ff2d55;--purple:#af52de;--teal:#30b0c7;--indigo:#5856d6;
   --bg:#f5f5f7;
   --card:#fff;--bar:rgba(255,255,255,.82);--line:rgba(60,60,67,.16);
   --field:#f5f5f7;--field-line:transparent;--fill:rgba(118,118,128,.13);--thumb:#fff;
@@ -17,7 +17,7 @@
   --shadow:none;--tabbar:0px;color-scheme:light;
 }
 html.dark{
-  --blue:#0a84ff;--green:#30d158;--orange:#ff9f0a;--pink:#ff375f;--purple:#bf5af2;--teal:#40c8e0;--indigo:#5e5ce6;
+  --g:#30d158;--v:#a09eff;  --blue:#0a84ff;--green:#30d158;--orange:#ff9f0a;--pink:#ff375f;--purple:#bf5af2;--teal:#40c8e0;--indigo:#5e5ce6;
   --bg:#000;
   --card:#1c1c1e;--bar:rgba(22,22,24,.84);--line:rgba(235,235,245,.16);
   --field:#2c2c2e;--field-line:transparent;--fill:rgba(118,118,128,.3);--thumb:#636366;
@@ -60,10 +60,15 @@ svg{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2;stro
 .btn.on{background:var(--action);color:#fff}
 .btn.red{color:var(--err);background:var(--err-bg)}
 .btn.blue{color:var(--text);background:var(--action-soft)}
+#clearBtn{display:flex;align-items:center;gap:.25rem}#clearBtn svg{width:1.0625rem;height:1.0625rem}
+#entrySeg button{display:flex;align-items:center;gap:.25rem;padding:0 .5rem}#entrySeg svg{width:1rem;height:1rem}
 .link{font-size:.875rem;font-weight:600;padding:.375rem .25rem;color:var(--err)}
 .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:.625rem}
 .s3{grid-column:span 3}.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s8{grid-column:span 8}.s12{grid-column:span 12}
-.f label,.cap{display:flex;justify-content:space-between;gap:.25rem;font-size:.8125rem;font-weight:600;color:var(--sub);margin-bottom:.25rem;white-space:nowrap}
+.f label,.cap{display:flex;align-items:center;gap:.25rem;font-size:.8125rem;font-weight:600;color:var(--sub);margin-bottom:.25rem;white-space:nowrap}
+.li{width:1rem;height:1rem;color:var(--ic,var(--sub))}
+#recCard{--ic:var(--n1)}#senderCard{--ic:var(--n3)}
+.f label small{margin-left:auto}
 .f label i{font-style:normal;color:var(--err)}
 .f small{font-weight:500}
 .in{display:block;width:100%;min-width:0;height:2.625rem;padding:0 .75rem;font-size:1rem;background:var(--field);border:1px solid var(--field-line);border-radius:.75rem;transition:border-color .15s,box-shadow .15s}
@@ -72,6 +77,21 @@ select.in{appearance:none;-webkit-appearance:none;padding-right:1.75rem;text-ove
 .in::placeholder{color:var(--sub);opacity:.62}
 .in:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px var(--action-soft)}
 .in.bad{border-color:var(--pink);box-shadow:0 0 0 3px var(--err-bg)}
+.pics{display:grid;grid-template-columns:repeat(3,1fr);gap:.4375rem}
+.pics button,.tog{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1875rem;min-width:0;padding:.375rem .125rem;border-radius:.75rem;background:var(--field);box-shadow:inset 0 0 0 1px var(--line);font-size:.8125rem;font-weight:600;line-height:1.25;white-space:nowrap;cursor:pointer}
+.pics button[aria-pressed=true],.tog:has(:checked){background:var(--action-soft);box-shadow:inset 0 0 0 2px var(--blue)}
+.pics button[aria-pressed=true]::after,.tog:has(:checked)::after{content:"";position:absolute;right:.25rem;top:.25rem;width:1rem;height:1rem;border-radius:50%;background:var(--action) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.500 4 4 8-9'/%3E%3C/svg%3E") center/.75rem no-repeat}
+.pic{width:auto;height:2.375rem;stroke-width:2.5}
+.pic .e{fill:var(--card);stroke:var(--sub);stroke-width:1.5}.pic .e.d{stroke-dasharray:3 3;opacity:.6}.pic .t{fill:var(--card);stroke:var(--sub);stroke-width:1.5}
+.pic .r{stroke:var(--g);stroke-width:3.5}.pic .r.n{stroke-width:2.2}.pic .s{stroke:var(--v);stroke-width:2}.pic .s.w{stroke-width:3}.pic .p{fill:var(--pink);stroke:none}.pic text{fill:var(--g);stroke:none;font:700 14px Arial,sans-serif}
+.togs{display:grid;grid-template-columns:repeat(4,1fr);gap:.4375rem}
+.tog input{position:absolute;opacity:0;width:100%;height:100%;inset:0;margin:0;cursor:pointer}
+.tog svg{width:1.375rem;height:1.375rem;color:var(--c)}.tog b{font:700 1.125rem/1.375rem "DFKai-SB","BiauKai","標楷體",serif;color:var(--c)}
+.tog:has(:focus-visible){outline:3px solid var(--blue);outline-offset:2px}.tog:has(:disabled){opacity:.4}
+.seg.glyph button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.0625rem;padding:.1875rem 0;flex:1 1 0;line-height:1.1}
+.seg.glyph button[hidden]{display:none}.glyph svg{width:1.125rem;height:1.375rem;stroke-width:1.2}.glyph svg rect+rect{fill:var(--sub);stroke:none}.glyph [aria-pressed=true] svg rect+rect{fill:var(--blue)}
+.spec{position:relative}.spec .in{padding-left:3rem}.spec svg{position:absolute;left:.625rem;top:50%;transform:translateY(-50%);width:1.875rem;height:1.875rem;pointer-events:none;stroke:var(--n2);stroke-width:1.5}
+.steps{display:none}
 .seg{display:flex;padding:.1875rem;border-radius:.75rem;background:var(--fill)}
 .seg button{flex:1 0 auto;min-width:0;min-height:2.125rem;padding:0 .375rem;border-radius:.5625rem;font-size:.875rem;font-weight:600;white-space:nowrap;color:var(--text)}
 .seg button[aria-pressed=true]{background:var(--thumb);box-shadow:0 1px 4px rgba(0,0,0,.18)}
@@ -100,12 +120,14 @@ details:not([open])>summary{margin:0}
 body.en .zh,body:not(.en) .eng{display:none!important}
 details summary::-webkit-details-marker{display:none}
 details[open] summary{margin-bottom:.75rem}
+.row-i{display:flex;align-items:center;gap:.375rem}.row-i svg{color:var(--n2)}
 .row-s{display:flex;justify-content:space-between;align-items:center;min-height:1.75rem;font-size:.9375rem;font-weight:600}
 .more[open] .row-s{margin-bottom:.25rem!important}
 details .chev{transition:transform .2s;color:var(--sub)}
 details[open]>summary .chev{transform:rotate(90deg)}
 .now{display:block;font-size:.8125rem;font-weight:500;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .note{font-size:.8125rem;color:var(--sub)}
+.tips{display:flex;flex-wrap:wrap;gap:.25rem 1rem}.tips span{display:flex;align-items:center;gap:.3125rem}.tips svg{width:1.0625rem;height:1.0625rem;color:var(--blue)}
 .badge{font-size:.8125rem;font-weight:700;padding:.1875rem .625rem;border-radius:99px;white-space:nowrap}
 .ok{color:var(--ok);background:var(--ok-bg)}.warn{color:var(--warn);background:var(--warn-bg)}.err{color:var(--err);background:var(--err-bg)}
 table{width:100%;border-collapse:collapse}
@@ -122,12 +144,15 @@ table{width:100%;border-collapse:collapse}
 .acts{display:flex;gap:.375rem;margin-top:.375rem}
 .acts .btn{flex:1}
 .empty{text-align:center;color:var(--sub);padding:1.75rem 1rem!important;font-size:.9375rem!important}
+.flow{display:flex;justify-content:center;align-items:center;gap:.5rem;margin-bottom:.625rem;color:var(--g)}.flow svg{width:2.5rem;height:2.5rem;padding:.5rem;border-radius:50%;background:var(--ok-bg)}.flow i{width:1rem;border-top:2px dotted var(--sub)}
 .calc td{padding:.3125rem 0;font-size:.875rem;border-top:1px solid var(--line)}
 .calc tr:first-child td{border-top:0}
 .calc td:first-child{font-weight:600;white-space:nowrap;padding-right:.5rem}
 .calc td:nth-child(2){color:var(--sub);font-size:.8125rem}
 .calc td:last-child{text-align:right;font-weight:700;font-size:1rem;white-space:nowrap}
 .calc .in{display:inline-block;width:5rem;height:2rem;padding:0 .5rem;text-align:right;border-radius:.5rem}
+.ci{display:flex;align-items:center;gap:.375rem}.ci svg{width:1.125rem;height:1.125rem;color:var(--purple)}
+.checks li{display:flex;align-items:center;gap:.375rem}.checks svg{width:1.0625rem;height:1.0625rem}
 .checks{display:grid;gap:.3125rem;margin-top:.5rem}
 .checks li{padding:.375rem .625rem;border-radius:.625rem;font-size:.8125rem;font-weight:500}
 .tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem}
@@ -169,7 +194,15 @@ table{width:100%;border-collapse:collapse}
   .fill .card{padding:.875rem 1rem}.fill .grid{gap:.5rem .625rem}.fill .in,.fill .step{height:2.4rem}.fill textarea.in{height:auto}.fill .card-h{margin-bottom:.5rem}.quick{margin-bottom:.5rem}
   body:not(.en) .d6{grid-column:span 6}.d3{grid-column:span 3}.d3 .in{padding-left:.5rem;padding-right:1.25rem;background-position:right .7rem center,right .35rem center}
   body{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
-  .top{flex:none}
+  .top{flex:none}.top h1{flex:1 1 0}
+  .steps{display:flex;align-items:center;gap:.5rem}.steps button{display:flex;align-items:center;gap:.375rem;font-size:.875rem;font-weight:600;color:var(--sub);padding:.25rem .375rem;border-radius:99px;white-space:nowrap}
+  .steps i{width:1.25rem;border-top:2px dotted var(--sub);opacity:.6}.dot{width:1.75rem;height:1.75rem;border-radius:50%;display:grid;place-items:center;background:var(--fill)}.dot svg{width:1rem;height:1rem}
+  .steps .done{color:var(--ok)}.steps .done .dot{background:var(--ok-bg)}.steps .next{color:var(--text)}.steps .next .dot{background:var(--action);color:#fff}
+  .mid #senderCard{flex:none}.mid{overflow-y:auto;scrollbar-width:thin}.mid #senderCard[open]~.list-card{flex:1 0 9rem}.mid #senderCard[open]~.calc-card{flex:none}
+  .fill .card{padding:.75rem 1rem}.fill .pic{height:2.125rem}.fill .pics button{padding:.25rem .125rem}.mid #senderCard .in{height:2.4rem}
+  .foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1rem}
+  .foot .togs{display:flex;order:2}.foot .tog{flex-direction:row;gap:.375rem;padding:.375rem 1.5rem .375rem .625rem}.foot .tog:has(:checked)::after{top:calc(50% - .5rem)}
+  .top::after{content:"";flex:1 1 0;order:1}.top #themeBtn,.top #printBtn{order:2}
   .main{flex:1;min-height:0;display:grid;grid-template-columns:24.5rem 23rem minmax(0,1fr);gap:.75rem}
   .col{min-height:0;display:flex;flex-direction:column}
   .col.fill{overflow-y:auto;scrollbar-width:thin;margin:-.375rem;padding:.375rem}
@@ -232,7 +265,7 @@ body.measuring .stage{display:block}
 @page{size:A4 portrait;margin:0}
 @media print{
   html,body{background:#fff!important;height:auto!important;overflow:visible!important;display:block!important}
-  .top,.tabs,.toast,.lens,.card:not(.pre),.tools,.stamp,.barcode,.sample-tag,.note{display:none!important}
+  .top,.tabs,.toast,.lens,.card:not(.pre),.tools,.foot,.stamp,.barcode,.sample-tag,.note{display:none!important}
   .main,.col.view,.card.pre,.viewport{display:block!important;position:static!important;max-width:none!important;width:auto!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important;background:none!important;box-shadow:none!important;border-radius:0!important;backdrop-filter:none!important}
   .col:not(.view){display:none!important}
   .stage{display:block!important;width:210mm!important;margin:0!important;break-after:page}
@@ -247,6 +280,22 @@ body.measuring .stage{display:block}
 </head>
 <body data-tab="fill">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.200-7-11.500a7 7 0 0 1 14 0C19 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></symbol>
+  <symbol id="i-zip" viewBox="0 0 24 24"><rect x="2.500" y="7" width="5.500" height="10" rx="1"/><rect x="9.250" y="7" width="5.500" height="10" rx="1"/><rect x="16" y="7" width="5.500" height="10" rx="1"/></symbol>
+  <symbol id="i-tel" viewBox="0 0 24 24"><path d="M6 3.500h3l1.500 4.500-2 1.500a12 12 0 0 0 6 6l1.500-2 4.500 1.500v3a2 2 0 0 1-2 2C10.500 20 4 13.500 4 5.500a2 2 0 0 1 2-2z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.500" y="8.500" width="12" height="12" rx="2.500"/><path d="M15.500 8.500v-3a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/></symbol>
+  <symbol id="i-rep" viewBox="0 0 24 24"><path d="M4 11V9.500a3 3 0 0 1 3-3h12M16 3.500l3 3-3 3M20 13v1.500a3 3 0 0 1-3 3H5M8 20.500l-3-3 3-3"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><rect x="5" y="4.500" width="14" height="16" rx="2.500"/><path d="M9 4.500V3h6v1.500M9 10.500h6M9 14.500h6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 2.800 20h18.400zM12 10v4.500M12 17.300v.1"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.500 2.600 5.500 6 .800-4.400 4.200 1.100 6-5.300-2.900L6.700 20l1.100-6L3.400 9.800l6-.800z"/></symbol>
+  <symbol id="i-ruler" viewBox="0 0 24 24"><rect x="2.500" y="8" width="19" height="8.500" rx="1.500"/><path d="M6.500 8v3M10.200 8v4.500M13.900 8v3M17.600 8v4.500"/></symbol>
+  <symbol id="i-stamp" viewBox="0 0 24 24"><path d="M5 4h14v16H5z" stroke-dasharray="2.600 2"/><path d="M8.500 15.500 11 12l2 2 1.500-2 1.500 3.500"/></symbol>
+  <symbol id="i-cut" viewBox="0 0 24 24"><circle cx="6" cy="6.500" r="2.500"/><circle cx="6" cy="17.500" r="2.500"/><path d="M8.200 8 20 17M8.200 16 20 7"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 5h13l-2.500 4L18 13H5"/></symbol>
+  <symbol id="i-city" viewBox="0 0 24 24"><path d="M3.500 20.500h17M5.500 20.500V8l6-3.500v16M11.500 10h7v10.500M8.500 10.500v.1M8.500 14.500v.1M15 14v.1M15 17v.1"/></symbol>
   <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 8 8 5.5L20 8"/></symbol>
   <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4.5-5.5 8-5.5s7 1.500 8 5.500"/></symbol>
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/></symbol>
@@ -267,6 +316,7 @@ body.measuring .stage{display:block}
 <header class="top">
   <span class="tile" style="--c:var(--blue)"><svg><use href="#i-mail"/></svg></span>
   <h1>信封標籤產生器</h1>
+  <nav class="steps" id="steps" aria-label="操作步驟"><button type="button" data-v="rec"><span class="dot"><svg aria-hidden="true"><use href="#i-user"/></svg></span>收件人</button><i></i><button type="button" data-v="layout"><span class="dot"><svg aria-hidden="true"><use href="#i-grid"/></svg></span>選格式</button><i></i><button type="button" data-v="sender"><span class="dot"><svg aria-hidden="true"><use href="#i-send"/></svg></span>寄件人</button><i></i><button type="button" data-v="list"><span class="dot"><svg aria-hidden="true"><use href="#i-list"/></svg></span>核對</button><i></i><button type="button" data-v="print"><span class="dot"><svg aria-hidden="true"><use href="#i-print"/></svg></span>列印</button></nav>
   <button class="btn icon" id="themeBtn" type="button" aria-label="切換淺色或深色模式"><svg><use id="themeIcon" href="#i-moon"/></svg></button>
   <button class="btn pri" id="printBtn" type="button"><svg><use href="#i-print"/></svg>列印</button>
 </header>
@@ -278,90 +328,90 @@ body.measuring .stage{display:block}
       <div class="card-h">
         <span class="tile" style="--c:var(--n1)">1</span>
         <h2 id="recTitleText">收件人</h2>
-        <div class="seg" id="entrySeg" role="group" aria-label="輸入方式"><button type="button" data-v="single">單筆</button><button type="button" data-v="batch">貼多筆</button></div>
+        <div class="seg" id="entrySeg" role="group" aria-label="輸入方式"><button type="button" data-v="single"><svg aria-hidden="true"><use href="#i-user"/></svg>單筆</button><button type="button" data-v="batch"><svg aria-hidden="true"><use href="#i-clip"/></svg>貼多筆</button></div>
       </div>
       <form id="recForm" autocomplete="off" novalidate>
         <div class="quick" id="quickBox"><div class="chips" id="historyChips" aria-label="快速填入" style="--c:var(--green);--ct:var(--ok)"></div></div>
         <div class="grid">
-          <div class="f s12 d6" id="nameCell"><label for="recName"><span>姓名／公司 <i>必填</i></span></label><input class="in" id="recName" enterkeyhint="next" placeholder="例：陳小明"></div>
+          <div class="f s12 d6" id="nameCell"><label for="recName"><svg class="li" aria-hidden="true"><use href="#i-user"/></svg><span>姓名／公司 <i>必填</i></span></label><input class="in" id="recName" enterkeyhint="next" placeholder="例：陳小明"></div>
           <div class="f s6 d3 zh"><label for="recTitle">稱謂</label><select class="in" id="recTitle"></select><input class="in" id="recTitleC" placeholder="自填稱謂" aria-label="自填稱謂" hidden></div>
           <div class="f s6 d3 zh"><label for="recHonor">啟封詞<small id="honorHint"></small></label><select class="in" id="recHonor"></select><input class="in" id="recHonorC" placeholder="自填啟封詞" aria-label="自填啟封詞" hidden></div>
-          <div class="f s12"><label for="recAddress"><span><span id="addrLabel">地址</span> <i>必填</i></span></label><input class="in" id="recAddress" enterkeyhint="next" placeholder="例：台北市大安區金山南路 2 段 55 號"></div>
-          <div class="f s12 eng"><label for="recCity"><span>鄉鎮、縣市 <i>必填</i></span></label><input class="in" id="recCity" enterkeyhint="next" placeholder="Zhongzheng Dist., Taipei City"></div>
-          <div class="f s12 eng"><label for="recCountry">國名（自動轉大寫）</label><input class="in" id="recCountry" enterkeyhint="next" value="TAIWAN (R.O.C.)"></div>
-          <div class="f s5"><label for="recZip"><span>郵遞區號</span><small class="num" id="zipHint">0/6</small></label><input class="in num" id="recZip" inputmode="numeric" maxlength="12" enterkeyhint="next" placeholder="106409"></div>
-          <div class="f s7"><label for="recPhone">電話（選填）</label><input class="in num" id="recPhone" type="tel" enterkeyhint="done" placeholder="0912-345-678"></div>
-          <div class="f s5"><div class="cap">份數</div><div class="step"><button type="button" data-step="-1" data-for="recCopies" aria-label="份數減一">−</button><input class="num" type="number" id="recCopies" min="1" max="99" value="1" inputmode="numeric" aria-label="份數"><button type="button" data-step="1" data-for="recCopies" aria-label="份數加一">+</button></div></div>
-          <div class="s7" style="display:flex;gap:.5rem;align-items:flex-end"><button class="btn" type="button" id="cancelBtn" hidden style="height:2.625rem;padding:0 .75rem">取消</button><button class="btn go" id="addBtn" style="flex:1;height:2.625rem">加入名單</button></div>
+          <div class="f s12"><label for="recAddress"><svg class="li" aria-hidden="true"><use href="#i-pin"/></svg><span><span id="addrLabel">地址</span> <i>必填</i></span></label><input class="in" id="recAddress" enterkeyhint="next" placeholder="例：台北市大安區金山南路 2 段 55 號"></div>
+          <div class="f s12 eng"><label for="recCity"><svg class="li" aria-hidden="true"><use href="#i-city"/></svg><span>鄉鎮、縣市 <i>必填</i></span></label><input class="in" id="recCity" enterkeyhint="next" placeholder="Zhongzheng Dist., Taipei City"></div>
+          <div class="f s12 eng"><label for="recCountry"><svg class="li" aria-hidden="true"><use href="#i-flag"/></svg>國名（自動轉大寫）</label><input class="in" id="recCountry" enterkeyhint="next" value="TAIWAN (R.O.C.)"></div>
+          <div class="f s5"><label for="recZip"><svg class="li" aria-hidden="true"><use href="#i-zip"/></svg><span>郵遞區號</span><small class="num" id="zipHint">0/6</small></label><input class="in num" id="recZip" inputmode="numeric" maxlength="12" enterkeyhint="next" placeholder="106409"></div>
+          <div class="f s7"><label for="recPhone"><svg class="li" aria-hidden="true"><use href="#i-tel"/></svg>電話（選填）</label><input class="in num" id="recPhone" type="tel" enterkeyhint="done" placeholder="0912-345-678"></div>
+          <div class="f s5"><div class="cap"><svg class="li" aria-hidden="true"><use href="#i-copy"/></svg>份數</div><div class="step"><button type="button" data-step="-1" data-for="recCopies" aria-label="份數減一">−</button><input class="num" type="number" id="recCopies" min="1" max="99" value="1" inputmode="numeric" aria-label="份數"><button type="button" data-step="1" data-for="recCopies" aria-label="份數加一">+</button></div></div>
+          <div class="s7" style="display:flex;gap:.5rem;align-items:flex-end"><button class="btn" type="button" id="cancelBtn" hidden style="height:2.625rem;padding:0 .75rem"><svg aria-hidden="true"><use href="#i-x"/></svg>取消</button><button class="btn go" id="addBtn" style="flex:1;height:2.625rem"><svg aria-hidden="true"><use href="#i-plus"/></svg><span id="addText">加入名單</span></button></div>
         </div>
       </form>
       <div id="batchBox" hidden>
         <p class="note" style="margin-bottom:.5rem">可從 Excel 直接複製貼上，每行一筆，欄位順序：<br><b class="zh">區號、地址、姓名、稱謂、啟封詞、電話、份數</b><b class="eng">區號、門牌路名、鄉鎮縣市、姓名、國名、電話、份數（用 Tab 或 | 分隔）</b></p>
         <textarea class="in" id="batchInput" rows="6" aria-label="批次貼上名單" placeholder="106409, 台北市大安區金山南路 2 段 55 號, 陳小明, 先生, 鈞啟, , 2"></textarea>
-        <div style="display:flex;gap:.5rem;margin-top:.625rem"><button class="btn go" type="button" id="appendBtn" style="flex:1">加入名單</button><button class="btn" type="button" id="replaceBtn">取代全部</button></div>
+        <div style="display:flex;gap:.5rem;margin-top:.625rem"><button class="btn go" type="button" id="appendBtn" style="flex:1"><svg aria-hidden="true"><use href="#i-plus"/></svg>加入名單</button><button class="btn" type="button" id="replaceBtn"><svg aria-hidden="true"><use href="#i-rep"/></svg>取代全部</button></div>
       </div>
     </section>
 
     <section class="card" data-pane="layout">
       <div class="card-h"><span class="tile" style="--c:var(--n2)">2</span><h2>信封與排版</h2></div>
       <div class="grid">
-        <div class="seg s12" id="modeSeg" role="group" aria-label="標籤內容"><button type="button" data-v="combo">寄件＋收件</button><button type="button" data-v="recipient">收件名條</button><button type="button" data-v="sender">僅寄件人</button></div>
-        <div class="seg s12" id="orientSeg" role="group" aria-label="書寫格式"><button type="button" data-v="vertical">直式</button><button type="button" data-v="horizontal">橫式</button><button type="button" data-v="english">英文</button></div>
-        <div class="f s12"><select class="in" id="spec" aria-label="信封尺寸">
+        <div class="pics s12" id="modeSeg" role="group" aria-label="標籤內容"><button type="button" data-v="combo"><svg class="pic" viewBox="0 0 64 40" aria-hidden="true"><rect class="e" x="6" y="3" width="52" height="34" rx="3"/><path class="s" d="M11 9h13M11 13.500h9"/><path class="r" d="M27 21h23M27 27h18"/></svg><span>寄件＋收件</span></button><button type="button" data-v="recipient"><svg class="pic" viewBox="0 0 64 40" aria-hidden="true"><rect class="e d" x="6" y="3" width="52" height="34" rx="3"/><rect class="t" x="12" y="11" width="36" height="18" rx="2"/><path class="r" d="M17 17.500h25M17 23h17"/></svg><span>只印收件人</span></button><button type="button" data-v="sender"><svg class="pic" viewBox="0 0 64 40" aria-hidden="true"><rect class="e" x="6" y="3" width="52" height="34" rx="3"/><path class="s w" d="M12 11h24M12 17.500h17"/></svg><span>只印寄件人</span></button></div>
+        <div class="pics s12" id="orientSeg" role="group" aria-label="書寫格式"><button type="button" data-v="vertical"><svg class="pic" viewBox="0 0 64 40" aria-hidden="true"><rect class="e" x="20" y="2" width="24" height="36" rx="3"/><rect class="p" x="22.500" y="4.500" width="5" height="6"/><path class="r" d="M32 11v18"/><path class="r n" d="M39 11v14"/><path class="s" d="M25 22v11"/></svg><span>直式中文</span></button><button type="button" data-v="horizontal"><svg class="pic" viewBox="0 0 64 40" aria-hidden="true"><rect class="e" x="6" y="3" width="52" height="34" rx="3"/><rect class="p" x="48" y="6" width="6" height="7"/><path class="s" d="M11 9h13M11 13.500h9"/><path class="r n" d="M27 22h22"/><path class="r" d="M27 28.500h16"/></svg><span>橫式中文</span></button><button type="button" data-v="english"><svg class="pic" viewBox="0 0 64 40" aria-hidden="true"><rect class="e" x="6" y="3" width="52" height="34" rx="3"/><rect class="p" x="48" y="6" width="6" height="7"/><path class="s" d="M11 9h13M11 13.500h9"/><text x="25" y="31">Abc</text></svg><span>橫式英文</span></button></div>
+        <div class="f s12 spec"><svg viewBox="0 0 30 30" aria-hidden="true"><rect id="specPic" rx="1.500"/></svg><select class="in" id="spec" aria-label="信封尺寸">
           <optgroup label="直式"><option value="120x230" data-o="vertical">中式 12K　120 × 230 mm</option><option value="150x250" data-o="vertical">中式 9K　150 × 250 mm</option><option value="195x270" data-o="vertical">中式 6K　195 × 270 mm</option></optgroup>
           <optgroup label="橫式"><option value="222x105" data-o="horizontal">標準西式　222 × 105 mm</option><option value="235x120" data-o="horizontal">加長西式　235 × 120 mm</option><option value="162x114" data-o="horizontal">歐式小信封　162 × 114 mm</option><option value="250x176" data-o="horizontal">B5 公文　250 × 176 mm</option><option value="324x229" data-o="horizontal">A4 公文　324 × 229 mm</option></optgroup>
         </select></div>
-        <div class="s4"><div class="cap">每頁欄數</div><div class="seg num" id="colSeg" role="group" aria-label="每頁欄數"><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button></div></div>
-        <div class="s4"><div class="cap">每頁列數</div><div class="seg num" id="rowSeg" role="group" aria-label="每頁列數"><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button><button type="button" data-v="6">6</button><button type="button" data-v="8">8</button></div></div>
-        <div class="s4"><div class="cap">整份重複</div><div class="step"><button type="button" data-step="-1" data-for="repeat" aria-label="重複減一" style="width:1.875rem">−</button><input class="num" type="number" id="repeat" min="1" max="24" value="1" inputmode="numeric" aria-label="整份重複次數"><button type="button" data-step="1" data-for="repeat" aria-label="重複加一" style="width:1.875rem">+</button></div></div>
-        <details class="s12 more" id="pasteBox"><summary class="row-s">名條貼在哪裡<svg class="chev"><use href="#i-chev"/></svg></summary>
+        <div class="s4"><div class="cap">橫排幾張</div><div class="seg num glyph" id="colSeg" role="group" aria-label="橫排幾張"><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button></div></div>
+        <div class="s4"><div class="cap">直排幾張</div><div class="seg num glyph" id="rowSeg" role="group" aria-label="直排幾張"><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button><button type="button" data-v="6">6</button><button type="button" data-v="8">8</button></div></div>
+        <div class="s4"><div class="cap"><svg class="li" aria-hidden="true"><use href="#i-rep"/></svg>整份重複</div><div class="step"><button type="button" data-step="-1" data-for="repeat" aria-label="重複減一" style="width:1.875rem">−</button><input class="num" type="number" id="repeat" min="1" max="24" value="1" inputmode="numeric" aria-label="整份重複次數"><button type="button" data-step="1" data-for="repeat" aria-label="重複加一" style="width:1.875rem">+</button></div></div>
+        <details class="s12 more" id="pasteBox"><summary class="row-s"><span class="row-i"><svg aria-hidden="true"><use href="#i-pin"/></svg>名條貼在哪裡</span><svg class="chev"><use href="#i-chev"/></svg></summary>
           <svg class="paste" viewBox="0 0 320 176" role="img" aria-label="名條距信封左緣 15、右緣 40、下緣 20 毫米，並距寄件人 15 毫米">
             <rect class="env" x="1" y="1" width="318" height="174" rx="8"/><path class="bar" d="M1 140h318v27a8 8 0 0 1-8 8H9a8 8 0 0 1-8-8z"/>
             <text x="14" y="26">寄件人</text><rect class="dash" x="276" y="12" width="32" height="38"/><text x="292" y="35" text-anchor="middle">郵票</text>
             <rect class="tag" x="34" y="66" width="214" height="54" rx="3"/><text class="t" x="141" y="98" text-anchor="middle">收件名條</text>
             <path class="dim" d="M3 93h29M250 93h67M80 32v32M282 142v31"/><text class="d" x="17" y="86" text-anchor="middle">15</text><text class="d" x="284" y="86" text-anchor="middle">40</text><text class="d" x="88" y="52">15</text><text class="d" x="276" y="163" text-anchor="end">20 留給條碼</text>
           </svg><p class="note">單位 mm。名條至少 70 × 25 mm，貼正、傾斜不超過 5 度。</p></details>
-        <details class="s12 more"><summary class="row-s">顯示選項<svg class="chev"><use href="#i-chev"/></svg></summary><div class="switches">
-          <label class="sw">標楷體字型<input type="checkbox" id="serif" style="--c:var(--orange)"></label>
-          <label class="sw">區號紅框格<input type="checkbox" id="boxes" style="--c:var(--pink)"></label>
-          <label class="sw">郵票輔助框<input type="checkbox" id="guides" style="--c:var(--purple)"></label>
-          <label class="sw">裁切虛線<input type="checkbox" id="cut" style="--c:var(--green)"></label>
-        </div></details>
+        <div class="togs s12" id="togs" role="group" aria-label="顯示選項">
+          <label class="tog" title="使用標楷體字型"><input type="checkbox" id="serif"><b style="--c:var(--n2)" aria-hidden="true">楷</b>標楷體</label>
+          <label class="tog" title="郵遞區號印紅色方格"><input type="checkbox" id="boxes"><svg style="--c:var(--err)" aria-hidden="true"><use href="#i-zip"/></svg>區號格</label>
+          <label class="tog" title="畫面顯示貼郵票的位置，不會印出來"><input type="checkbox" id="guides"><svg style="--c:var(--pink)" aria-hidden="true"><use href="#i-stamp"/></svg>郵票位</label>
+          <label class="tog" title="印出裁切用的虛線"><input type="checkbox" id="cut"><svg style="--c:var(--g)" aria-hidden="true"><use href="#i-cut"/></svg>裁切線</label>
+        </div>
       </div>
     </section>
 
     <details class="card" data-pane="fill" id="senderCard">
       <summary class="card-h"><span class="tile" style="--c:var(--n3)">3</span><h2>寄件人<span class="now" id="senderNow"></span></h2><svg class="chev"><use href="#i-chev"/></svg></summary>
-      <div class="quick" id="presetBox"><div class="cap">常用寄件人</div><div class="chips" id="presetChips" style="--c:var(--indigo);--ct:var(--text)"></div></div>
+      <div class="quick" id="presetBox"><div class="cap"><svg class="li" aria-hidden="true"><use href="#i-star"/></svg>常用寄件人</div><div class="chips" id="presetChips" style="--c:var(--indigo);--ct:var(--text)"></div></div>
       <div class="grid">
-        <div class="f s12 zh"><label for="senderName">姓名／公司</label><input class="in" id="senderName" value="林志豪"></div>
-        <div class="f s12 zh"><label for="senderAddress">地址</label><input class="in" id="senderAddress" value="台中市南屯區向上路 2 段 199 號"></div>
-        <div class="f s12 eng"><label for="senderNameE">英文姓名／公司</label><input class="in" id="senderNameE" placeholder="Pongo Design Co., Ltd."></div>
-        <div class="f s12 eng"><label for="senderAddressE">門牌、路名</label><input class="in" id="senderAddressE" placeholder="No. 123, Shiyi Rd."></div>
-        <div class="f s12 eng"><label for="senderCityE">鄉鎮、縣市</label><input class="in" id="senderCityE" placeholder="Da'an Dist., Taipei City"></div>
-        <div class="f s12 eng"><label for="senderCountryE">國名</label><input class="in" id="senderCountryE" value="TAIWAN (R.O.C.)"></div>
-        <div class="f s5"><label for="senderZip">郵遞區號</label><input class="in num" id="senderZip" inputmode="numeric" maxlength="7" value="408770"></div>
-        <div class="f s7"><label for="senderPhone">電話（選填）</label><input class="in num" id="senderPhone" type="tel" value="04-2255-8899"></div>
-        <button class="btn s12" type="button" id="savePreset">存成常用寄件人</button>
+        <div class="f s12 zh"><label for="senderName"><svg class="li" aria-hidden="true"><use href="#i-user"/></svg>姓名／公司</label><input class="in" id="senderName" value="林志豪"></div>
+        <div class="f s12 zh"><label for="senderAddress"><svg class="li" aria-hidden="true"><use href="#i-pin"/></svg>地址</label><input class="in" id="senderAddress" value="台中市南屯區向上路 2 段 199 號"></div>
+        <div class="f s12 eng"><label for="senderNameE"><svg class="li" aria-hidden="true"><use href="#i-user"/></svg>英文姓名／公司</label><input class="in" id="senderNameE" placeholder="Pongo Design Co., Ltd."></div>
+        <div class="f s12 eng"><label for="senderAddressE"><svg class="li" aria-hidden="true"><use href="#i-pin"/></svg>門牌、路名</label><input class="in" id="senderAddressE" placeholder="No. 123, Shiyi Rd."></div>
+        <div class="f s12 eng"><label for="senderCityE"><svg class="li" aria-hidden="true"><use href="#i-city"/></svg>鄉鎮、縣市</label><input class="in" id="senderCityE" placeholder="Da'an Dist., Taipei City"></div>
+        <div class="f s12 eng"><label for="senderCountryE"><svg class="li" aria-hidden="true"><use href="#i-flag"/></svg>國名</label><input class="in" id="senderCountryE" value="TAIWAN (R.O.C.)"></div>
+        <div class="f s5"><label for="senderZip"><svg class="li" aria-hidden="true"><use href="#i-zip"/></svg>郵遞區號</label><input class="in num" id="senderZip" inputmode="numeric" maxlength="7" value="408770"></div>
+        <div class="f s7"><label for="senderPhone"><svg class="li" aria-hidden="true"><use href="#i-tel"/></svg>電話（選填）</label><input class="in num" id="senderPhone" type="tel" value="04-2255-8899"></div>
+        <button class="btn s12" type="button" id="savePreset"><svg aria-hidden="true"><use href="#i-star"/></svg>存成常用寄件人</button>
         <p class="note s12">資料只存在這台裝置的瀏覽器。共用電腦用完請 <button class="link" type="button" id="wipeBtn" style="padding:0;text-decoration:underline">清除所有記憶</button></p>
       </div>
     </details>
   </div>
 
   <!-- 中欄：名單表格＋公式 -->
-  <div class="col">
+  <div class="col mid" id="mid">
     <section class="card list-card" data-pane="list">
-      <div class="card-h"><span class="tile" style="--c:var(--n4)">4</span><h2>名單 <span class="num" id="listCount" style="color:var(--sub);font-weight:600;font-size:.875rem"></span></h2><button class="link" type="button" id="clearBtn">清空</button></div>
+      <div class="card-h"><span class="tile" style="--c:var(--n4)">4</span><h2>名單 <span class="num" id="listCount" style="color:var(--sub);font-weight:600;font-size:.875rem"></span></h2><button class="link" type="button" id="clearBtn"><svg aria-hidden="true"><use href="#i-del"/></svg>清空</button></div>
       <div class="list-wrap"><table class="list"><thead><tr><th>收件人／地址</th><th>份數</th></tr></thead><tbody id="listBody"></tbody></table></div>
     </section>
     <section class="card calc-card" data-pane="list">
       <div class="card-h" style="margin-bottom:.375rem"><span class="tile" style="--c:var(--purple)"><svg><use href="#i-calc"/></svg></span><h2>計算與檢查</h2><span class="badge" id="badge"></span></div>
       <table class="calc num"><tbody>
-        <tr><td>每頁張數</td><td id="fPer"></td><td id="vPer"></td></tr>
-        <tr><td>總張數</td><td id="fTot"></td><td id="vTot"></td></tr>
-        <tr><td>列印頁數</td><td id="fPg"></td><td id="vPg"></td></tr>
-        <tr><td>標籤尺寸</td><td>寬 × 高</td><td id="vSize"></td></tr>
-        <tr><td>郵資估算</td><td><label>每封 <input class="in num" id="postage" type="number" min="0" step="1" inputmode="decimal" placeholder="單價"> 元</label></td><td id="vPost"></td></tr>
+        <tr><td><span class="ci"><svg aria-hidden="true"><use href="#i-grid"/></svg>每頁張數</span></td><td id="fPer"></td><td id="vPer"></td></tr>
+        <tr><td><span class="ci"><svg aria-hidden="true"><use href="#i-copy"/></svg>總張數</span></td><td id="fTot"></td><td id="vTot"></td></tr>
+        <tr><td><span class="ci"><svg aria-hidden="true"><use href="#i-page"/></svg>列印頁數</span></td><td id="fPg"></td><td id="vPg"></td></tr>
+        <tr><td><span class="ci"><svg aria-hidden="true"><use href="#i-ruler"/></svg>標籤尺寸</span></td><td>寬 × 高</td><td id="vSize"></td></tr>
+        <tr><td><span class="ci"><svg aria-hidden="true"><use href="#i-stamp"/></svg>郵資估算</span></td><td><label>每封 <input class="in num" id="postage" type="number" min="0" step="1" inputmode="decimal" placeholder="單價"> 元</label></td><td id="vPost"></td></tr>
       </tbody></table>
       <ul class="checks" id="checks"></ul>
     </section>
@@ -376,7 +426,7 @@ body.measuring .stage{display:block}
         <div class="loupe-ctl"><button class="btn sm" type="button" id="loupeBtn" aria-pressed="false"><svg><use href="#i-zoom"/></svg>放大鏡</button><select class="in" id="loupeX" aria-label="放大鏡倍率"><option value="2">2×</option><option value="3" selected>3×</option><option value="4">4×</option></select></div>
       </div>
       <div class="viewport" id="viewport"></div>
-      <p class="note">列印時請選 <b>A4、縮放 100%</b>。郵票輔助框只在畫面上顯示，不會印出來。</p>
+      <div class="foot" id="foot"><p class="note tips"><span><svg aria-hidden="true"><use href="#i-page"/></svg>紙張 <b>A4</b></span><span><svg aria-hidden="true"><use href="#i-print"/></svg>縮放 <b>100%</b></span><span><svg aria-hidden="true"><use href="#i-stamp"/></svg>郵票位不會印出</span></p></div>
     </section>
   </div>
 </main>
@@ -469,7 +519,7 @@ function setEditing(i) {
   editing = i;
   const on = i >= 0;
   $('recTitleText').textContent = on ? `修改第 ${i + 1} 筆` : '收件人';
-  $('addBtn').textContent = on ? '儲存修改' : '加入名單';
+  $('addText').textContent = on ? '儲存修改' : '加入名單';
   $('cancelBtn').hidden = !on;
 }
 function resetForm() { setEditing(-1); setForm({}); }
@@ -511,7 +561,7 @@ function metrics() {
 }
 function drawCalc(total, m, failed) {
   const per = cfg.cols * cfg.rows, sum = recipients.reduce((s, r) => s + copiesOf(r), 0), rp = repeat(), pg = Math.ceil(total / per);
-  $('fPer').textContent = `${cfg.cols} 欄 × ${cfg.rows} 列`; $('vPer').textContent = `${per} 張`;
+  $('fPer').textContent = `橫 ${cfg.cols} × 直 ${cfg.rows}`; $('vPer').textContent = `${per} 張`;
   $('fTot').textContent = cfg.mode === 'sender' ? `重複 ${rp}` : `份數合計 ${sum} × 重複 ${rp}`; $('vTot').textContent = `${total} 張`;
   const spare = pg * per - total;
   $('fPg').textContent = `${total} ÷ ${per} 進位${spare ? `，空 ${spare} 格` : ''}`; $('vPg').textContent = `${pg} 頁`;
@@ -535,14 +585,33 @@ function drawCalc(total, m, failed) {
     if (need.some(k => !$(k).value.trim())) out.push(['err', isEn() ? '寄件人英文資料還沒填完' : '寄件人缺少姓名或地址']);
     if (!isEn() && zipOf($('senderZip').value).length !== 6) out.push(['warn', '寄件人區號不是 6 碼']);
   }
-  if (isStrip() && (m.w < 70 || m.h < 25)) out.push(['err', '名條小於 70 × 25 mm，請減少欄數或改大信封']);
-  if (failed) out.push(['err', `${failed} 張文字太長會被切掉，請減少欄列數或縮短內容`]);
+  if (isStrip() && (m.w < 70 || m.h < 25)) out.push(['err', '名條小於 70 × 25 mm，請減少橫排張數或改大信封']);
+  if (failed) out.push(['err', `${failed} 張文字太長會被切掉，請減少橫排或直排張數或縮短內容`]);
   const lv = out.some(o => o[0] === 'err') ? 'err' : out.length ? 'warn' : 'ok';
   if (!out.length) out.push(['ok', '資料齊全、文字都放得下，可以列印']);
   $('badge').className = 'badge ' + lv;
   $('badge').textContent = { ok: '可以列印', warn: '請留意', err: '需修正' }[lv];
-  $('checks').innerHTML = out.map(o => `<li class="${o[0]}">${o[1]}</li>`).join('');
+  drawSteps(lv);
+  $('checks').innerHTML = out.map(o => `<li class="${o[0]}"><svg aria-hidden="true"><use href="#i-${{ ok: 'ok', warn: 'warn', err: 'x' }[o[0]]}"/></svg><span>${o[1]}</span></li>`).join('');
 }
+
+// 步驟列：完成打勾，下一步亮藍色
+const STEP_ICON = { rec: 'user', layout: 'grid', sender: 'send', list: 'list', print: 'print' };
+function drawSteps(lv) {
+  const need = isEn() ? ['senderNameE', 'senderAddressE', 'senderCityE'] : ['senderName', 'senderAddress'];
+  const has = cfg.mode === 'sender' || recipients.length > 0;
+  const done = { rec: has, layout: true, sender: cfg.mode === 'recipient' || need.every(k => $(k).value.trim()), list: has && lv !== 'err', print: false };
+  const next = Object.keys(done).find(k => !done[k]);
+  $('steps').querySelectorAll('button').forEach(b => {
+    const v = b.dataset.v;
+    b.className = v === next ? 'next' : done[v] ? 'done' : '';
+    if (v === next) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+    b.querySelector('use').setAttribute('href', '#i-' + (done[v] ? 'ok' : STEP_ICON[v]));
+  });
+}
+// 縮小版 A4 圖示與信封比例圖
+const pageGlyph = (c, r) => { let o = '<rect x="1" y="1" width="16" height="20" rx="2"/>'; const w = (13 - (c - 1)) / c, h = (17 - (r - 1)) / r; for (let y = 0; y < r; y++) for (let x = 0; x < c; x++) o += `<rect x="${2.5 + x * (w + 1)}" y="${2.5 + y * (h + 1)}" width="${w}" height="${h}" rx=".5"/>`; return `<svg viewBox="0 0 18 22" aria-hidden="true">${o}</svg>`; };
+function drawSpecPic() { const [w, h] = $('spec').value.split('x').map(Number), k = 28 / 324, a = $('specPic'); Object.entries({ x: 15 - w * k / 2, y: 15 - h * k / 2, width: w * k, height: h * k }).forEach(([n, v]) => a.setAttribute(n, v)); }
 
 /* ---------- 標籤內容 ---------- */
 const fs = pt => `font-size:calc(${pt}pt * var(--fit,1))`;
@@ -634,6 +703,7 @@ function render() {
   if (!okRows.includes(cfg.rows)) cfg.rows = strip ? 6 : 3;
   $('rowSeg').querySelectorAll('button').forEach(b => { b.hidden = !okRows.includes(Number(b.dataset.v)); });
   $('pasteBox').hidden = !strip;
+  drawSpecPic();
   setSeg('modeSeg', cfg.mode); setSeg('orientSeg', cfg.orient); setSeg('colSeg', cfg.cols); setSeg('rowSeg', cfg.rows);
   const en = isEn();
   document.body.classList.toggle('en', en);
@@ -687,7 +757,7 @@ function drawList() {
   $('clearBtn').hidden = !n; $('tabCount').hidden = !n; $('tabCount').textContent = n;
   $('listBody').innerHTML = n ? recipients.map((r, i) => `<tr class="${i === editing ? 'editing' : ''}"><td><div class="who">${esc(r.name) || '（未填姓名）'} <small>${esc([r.title, r.honorific].filter(Boolean).join(' '))}</small></div><div><span class="zip num${r.en || r.zip.length === 6 ? '' : ' bad-zip'}">${esc(r.zip) || '無區號'}</span> ${esc([r.address, r.city].filter(Boolean).join(', '))}</div>${r.phone ? `<div class="note num">${esc(r.phone)}</div>` : ''}</td>
     <td><div class="step mini num"><button type="button" data-a="dec" data-i="${i}" aria-label="減一份">−</button><b>${copiesOf(r)}</b><button type="button" data-a="inc" data-i="${i}" aria-label="加一份">+</button></div><div class="acts"><button class="btn sm icon blue" type="button" data-a="edit" data-i="${i}" aria-label="編輯 ${esc(r.name)}"><svg><use href="#i-edit"/></svg></button><button class="btn sm icon red" type="button" data-a="del" data-i="${i}" aria-label="刪除 ${esc(r.name)}"><svg><use href="#i-del"/></svg></button></div></td></tr>`).join('')
-    : '<tr><td colspan="2" class="empty">還沒有收件人<br>填好姓名和地址後按「加入名單」</td></tr>';
+    : '<tr><td colspan="2" class="empty"><div class="flow" aria-hidden="true"><svg><use href="#i-edit"/></svg><i></i><svg><use href="#i-plus"/></svg><i></i><svg><use href="#i-list"/></svg></div>填好姓名和地址<br>再按「＋ 加入名單」</td></tr>';
 }
 const refresh = () => { drawList(); render(); };
 function setTab(t) { document.body.dataset.tab = t; $('tabs').querySelectorAll('button').forEach(b => b.dataset.v === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); scrollTo(0, 0); hideLens(); rescale(); }
@@ -734,7 +804,7 @@ $('cancelBtn').addEventListener('click', () => { resetForm(); drawHistory(); dra
 $('historyChips').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const all = load(KEY.history, []);
-  if (b.dataset.use) { setForm(all[b.dataset.use]); drawHistory(); changed(); toast('已帶入，確認後按「' + $('addBtn').textContent + '」'); }
+  if (b.dataset.use) { setForm(all[b.dataset.use]); drawHistory(); changed(); toast('已帶入，確認後按「' + $('addText').textContent + '」'); }
   else { all.splice(Number(b.dataset.forget), 1); store(KEY.history, all); drawHistory(); }
 });
 function parseBatch(t) {
@@ -772,6 +842,14 @@ onSeg('orientSeg', setOrient);
 onSeg('colSeg', v => { cfg.cols = Number(v); page = 1; render(); });
 onSeg('rowSeg', v => { cfg.rows = Number(v); page = 1; render(); });
 onSeg('tabs', setTab);
+onSeg('steps', v => {
+  if (v === 'print') return $('printBtn').click();
+  if (v === 'rec' && cfg.mode !== 'sender') { setEntry('single'); $('recName').focus(); }
+  if (v === 'sender') $('senderCard').open = true;
+  const el = { rec: 'recCard', layout: 'modeSeg', sender: 'senderCard', list: 'listBody' }[v];
+  $(el).closest('.card').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+});
+[['colSeg', n => pageGlyph(n, 1)], ['rowSeg', n => pageGlyph(1, n)]].forEach(([id, f]) => $(id).querySelectorAll('button').forEach(b => { b.innerHTML = f(Number(b.dataset.v)) + b.dataset.v; }));
 $('spec').addEventListener('change', e => setOrient(isEn() && e.target.selectedOptions[0].dataset.o === 'horizontal' ? 'english' : e.target.selectedOptions[0].dataset.o));
 document.addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (!b) return; const i = $(b.dataset.for); i.value = clamp(Number(i.value) + Number(b.dataset.step), Number(i.min), Number(i.max)); i.dispatchEvent(new Event('input', { bubbles: true })); });
 ['recCopies', 'repeat'].forEach(k => $(k).addEventListener('blur', e => { e.target.value = clamp(e.target.value, Number(e.target.min), Number(e.target.max)); }));
@@ -837,6 +915,14 @@ $('loupeX').addEventListener('change', () => loupe ? drawLens() : setLoupe(true)
 ['pointerdown', 'pointermove'].forEach(t => $('viewport').addEventListener(t, e => { if (loupe) drawLens(e.clientX, e.clientY, e.pointerType === 'touch'); }));
 $('viewport').addEventListener('scroll', () => { if (loupe) drawLens(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && loupe) setLoupe(false); });
+
+/* ---------- 依螢幕調整區塊位置：PC 把寄件人放中欄、顯示開關放預覽下方，常用按鈕不必捲動 ---------- */
+const wide = matchMedia('(min-width:1024px)'), togsHome = $('togs').parentElement, senderHome = $('senderCard').parentElement;
+function place() {
+  if (wide.matches) { $('mid').prepend($('senderCard')); $('foot').append($('togs')); }
+  else { senderHome.append($('senderCard')); togsHome.append($('togs')); }
+}
+place(); wide.addEventListener('change', () => { place(); rescale(); });
 
 /* ---------- 啟動 ---------- */
 let theme = null;
